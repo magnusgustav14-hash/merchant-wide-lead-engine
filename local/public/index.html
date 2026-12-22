@@ -333,15 +333,18 @@
 
   /* ---------- Mobile (phones) ---------- */
   @media (max-width: 700px) {
-    /* Top nav: logo + dropdown navigation + essentials only */
-    .topnav { padding: 0 10px; gap: 6px; }
-    .nav-brand { padding-right: 10px; margin-right: 4px; }
+    /* Top nav: logo + compact dropdown + essentials only */
+    .topnav { padding: 0 10px; gap: 8px; }
+    .nav-brand { border-right: none; padding-right: 4px; margin-right: 0; }
     .brand-name { display: none; }
     .depot-chip { display: none; }
     #clock { display: none; }
     .mode-badge { font-size: 11px; padding: 3px 8px; gap: 5px; }
     .nav-tabs { display: none; }
-    .nav-select-wrap { display: block; }
+    .nav-select-wrap { display: block; flex: 0 1 auto; max-width: 148px; }
+    .nav-select { font-size: 13px; padding: 7px 26px 7px 10px; }
+    .nav-select-wrap::after { right: 9px; }
+    .nav-right { margin-left: auto; gap: 8px; padding-left: 0; }
     .theme-btn { width: 32px; height: 32px; }
 
     /* KPIs: two per row */
