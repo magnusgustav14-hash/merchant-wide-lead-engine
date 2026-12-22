@@ -95,6 +95,15 @@
   .nav-tab:hover { color: var(--text-1); background: var(--surface-2); border-radius: 6px; }
   .nav-tab.active { color: var(--blue); font-weight: 600; }
   .nav-tab.active::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; background: var(--blue); border-radius: 2px 2px 0 0; }
+  .nav-select-wrap { display: none; position: relative; flex: 1; min-width: 0; }
+  .nav-select {
+    appearance: none; -webkit-appearance: none; width: 100%;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-1);
+    font-family: inherit; font-size: 13.5px; font-weight: 600; border-radius: 8px;
+    padding: 9px 32px 9px 12px; cursor: pointer; outline: none;
+  }
+  .nav-select:focus { border-color: var(--blue); }
+  .nav-select-wrap::after { content: "▾"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-2); pointer-events: none; font-size: 11px; }
   .nav-right { display: flex; align-items: center; gap: 12px; padding-left: 16px; }
   .depot-chip {
     background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
@@ -324,14 +333,15 @@
 
   /* ---------- Mobile (phones) ---------- */
   @media (max-width: 700px) {
-    /* Top nav: logo + scrollable tabs + essentials only */
-    .topnav { padding: 0 10px; gap: 4px; }
+    /* Top nav: logo + dropdown navigation + essentials only */
+    .topnav { padding: 0 10px; gap: 6px; }
     .nav-brand { padding-right: 10px; margin-right: 4px; }
     .brand-name { display: none; }
     .depot-chip { display: none; }
     #clock { display: none; }
     .mode-badge { font-size: 11px; padding: 3px 8px; gap: 5px; }
-    .nav-tab { padding: 0 11px; font-size: 13px; }
+    .nav-tabs { display: none; }
+    .nav-select-wrap { display: block; }
     .theme-btn { width: 32px; height: 32px; }
 
     /* KPIs: two per row */
@@ -396,6 +406,16 @@
     <button class="nav-tab" data-view="reports">Reports</button>
     <button class="nav-tab" data-view="guide">Guide</button>
     <button class="nav-tab" data-view="settings">Settings</button>
+  </div>
+  <div class="nav-select-wrap">
+    <select id="navSelect" class="nav-select" aria-label="Navigate">
+      <option value="dashboard">Overview</option>
+      <option value="leads">Leads</option>
+      <option value="campaigns">Campaigns</option>
+      <option value="reports">Reports</option>
+      <option value="guide">Guide</option>
+      <option value="settings">Settings</option>
+    </select>
   </div>
   <div class="nav-right">
     <span class="mode-badge" id="modeBadge" aria-live="polite"><span class="dot"></span>Checking…</span>
@@ -1138,11 +1158,14 @@ function showView(name){
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', (t.dataset.view || 'dashboard') === name));
   const at = document.querySelector('.nav-tab.active');
   if (at) at.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });  // keep active tab visible on phones
+  const sel = document.getElementById('navSelect');
+  if (sel) sel.value = name;
   if (name === 'reports') renderReports();
   if (name === 'settings') renderSettings();
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll('.nav-tab').forEach(t => t.onclick = () => showView(t.dataset.view || 'dashboard'));
+document.getElementById('navSelect').onchange = e => showView(e.target.value);
 
 /* ---------- Reports view ---------- */
 function renderReports(){
