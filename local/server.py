@@ -38,9 +38,9 @@ DEFAULT_CONFIG = {
     "smtp_app_password": "",    # Gmail app password (16 chars, from myaccount.google.com/apppasswords)
     "from_name": "Merchant Wide",
     "viber_group_link": "",    # his Viber group invite URL — substituted into every [LINK] in AI drafts
-    "ingest_enabled": True,
+    "ingest_enabled": False,   # PhilGEPS restructured its site (old search URL 500s); rework is Phase 2 item #1
     "ingest_interval_hours": 24,
-    "ingest_url": "https://www.philgeps.gov.ph/GEPSSEARCH/index.html?searchType=award&region=Luzon",
+    "ingest_url": "https://notices.philgeps.gov.ph/GEPSNONPILOT/Tender/RecentAwardNoticeUI.aspx?menuIndex=3",
 }
 
 # Scoring weights (mirrors the dashboard Guide tab and n8n workflow 01)

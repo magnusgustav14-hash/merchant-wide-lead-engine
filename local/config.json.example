@@ -7,7 +7,7 @@
   "smtp_app_password": "",
   "from_name": "Merchant Wide",
   "viber_group_link": "",
-  "ingest_enabled": true,
+  "ingest_enabled": false,
   "ingest_interval_hours": 24,
-  "ingest_url": "https://www.philgeps.gov.ph/GEPSSEARCH/index.html?searchType=award&region=Luzon"
+  "ingest_url": "https://notices.philgeps.gov.ph/GEPSNONPILOT/Tender/RecentAwardNoticeUI.aspx?menuIndex=3"
 }

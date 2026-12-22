@@ -1226,7 +1226,7 @@ async function renderSettings(){
     ['Local server', server ? 'Online (localhost:8080)' : 'Not reachable — offline demo mode (start server.py to connect)'],
     ['Gemini drafting', server ? (server.gemini_configured ? '✓ Key set up' : 'No key yet — paste it below') : '—'],
     ['Gmail sending', server ? (server.smtp_configured ? '✓ Gmail set up' : 'No Gmail credentials yet — paste them below') : '—'],
-    ['Auto-ingest', cfgCache ? `Every ${cfgCache.ingest_interval_hours}h from PhilGEPS Luzon award listings` : 'Every 24h from PhilGEPS Luzon award listings'],
+    ['Auto-ingest', cfgCache ? (cfgCache.ingest_enabled ? `Every ${cfgCache.ingest_interval_hours}h from PhilGEPS` : 'Paused — the PhilGEPS website changed; a new scraper lands in Phase 2') : 'Every 24h from PhilGEPS Luzon award listings'],
     ['Lead database', 'SQLite at local/data/leads.db — back up by copying the folder'],
     ['Theme', 'Light / dark toggle in top bar; choice saved per device'],
   ];

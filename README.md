@@ -72,7 +72,7 @@ Owner's laptop
 ## Known limitations (honest list)
 
 - **Demo mode shows sample data.** The offline copy (`dashboard/`) never touches the server — it's for exploration and demos.
-- **PhilGEPS markup changes.** The regex parser is a starting point; expect tuning. A PhilGEPS RSS fallback is planned.
+- **PhilGEPS source is under rework.** As of Dec 2026, PhilGEPS restructured its site: the old search URL (`GEPSSEARCH?searchType=award`) now returns HTTP 500. The current site (`notices.philgeps.gov.ph`) publishes a static list of recent award notices (title + amount only — no company/location/date), and the detailed award abstracts are fully JavaScript-rendered (Ajax). Auto-ingest is therefore **disabled by default**; rebuilding the scraper (static list + abstract data via Ajax endpoint or headless browser, plus exploring the "Open Opportunities" pre-award page) is Phase 2 item #1.
 - **Keyless Google Maps embed** in the lead drawer (no API key needed, but less precise than the Places API).
 - **Secrets in plaintext** in `local/config.json` — mitigated by localhost-only binding and never committing the file (see `.gitignore`).
 - **`POST /api/ingest` is unauthenticated** — acceptable while localhost-only; a shared token is planned for Phase 2.
