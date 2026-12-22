@@ -316,7 +316,7 @@
 
   @media (max-width: 1080px) {
     .kpis { grid-template-columns: repeat(3, 1fr); }
-    .grid { grid-template-columns: 1fr; }
+    .grid, .grid.dash { grid-template-columns: 1fr; }
     .wrap { padding: 16px 14px 40px; }
     .topnav { padding: 0 14px; }
     .search-input { width: 140px; }
@@ -1136,6 +1136,8 @@ document.getElementById('searchInput').oninput = e => { searchTerm = e.target.va
 function showView(name){
   document.querySelectorAll('.app-view').forEach(v => v.classList.toggle('show', v.id === 'view-' + name));
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', (t.dataset.view || 'dashboard') === name));
+  const at = document.querySelector('.nav-tab.active');
+  if (at) at.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });  // keep active tab visible on phones
   if (name === 'reports') renderReports();
   if (name === 'settings') renderSettings();
   window.scrollTo({ top: 0 });
