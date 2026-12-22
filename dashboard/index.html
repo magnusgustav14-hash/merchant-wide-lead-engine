@@ -1241,7 +1241,7 @@ async function renderSettings(){
       <span class="pill ${cfgCache && cfgCache.gemini_api_key ? 'p-approved' : 'p-pending'}">${esc(geminiState)}</span></div>
     <div class="panel-body">
       ${cfgRow('gemini_api_key', 'Gemini API key', 'Free — get one at aistudio.google.com. Paste it here; it stays on this computer only.', 'password')}
-      ${cfgRow('gemini_model', 'AI model', 'Keep the default unless told otherwise. gemini-2.0-flash is fast and free.')}
+      ${cfgRow('gemini_model', 'AI model', 'Keep the default unless told otherwise. gemini-3.5-flash-lite is fast, free, and reliable.')}
       <div style="display:flex;gap:8px;margin-top:14px;">
         <button class="btn btn-secondary" id="testGeminiBtn"${ok ? '' : ' disabled title="Needs the local server running"'}>Test Gemini key</button>
       </div>

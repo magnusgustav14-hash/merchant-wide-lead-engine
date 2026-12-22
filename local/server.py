@@ -32,7 +32,7 @@ STATUS_PATH = DATA_DIR / "ingest_status.json"
 
 DEFAULT_CONFIG = {
     "gemini_api_key": "",
-    "gemini_model": "gemini-2.0-flash",
+    "gemini_model": "gemini-3.5-flash-lite",  # gemini-2.0/2.5 deprecated as of Dec 2026; 3.8-flash 503s under load — lite is the reliable default
     "port": 8080,
     "smtp_user": "",            # his Gmail address
     "smtp_app_password": "",    # Gmail app password (16 chars, from myaccount.google.com/apppasswords)
@@ -326,9 +326,14 @@ def _gemini_call(prompt, cfg):
     if not key:
         raise RuntimeError('No Gemini API key configured. Add "gemini_api_key" to config.json (free at aistudio.google.com).')
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg['gemini_model']}:generateContent?key={key}"
-    body = json.dumps({"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.7}}).encode()
+    body = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        # Gemini 3.x models think by default; low budget + output cap keeps drafts complete and fast
+        "generationConfig": {"temperature": 0.7, "maxOutputTokens": 2048,
+                             "thinkingConfig": {"thinkingLevel": "low"}},
+    }).encode()
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=45) as resp:
+    with urllib.request.urlopen(req, timeout=90) as resp:
         data = json.loads(resp.read())
     return data["candidates"][0]["content"]["parts"][0]["text"].strip()
 
@@ -344,18 +349,27 @@ def draft_with_gemini(lead, cfg):
 
 
 def draft_email_with_gemini(lead, cfg):
-    raw = _gemini_call(EMAIL_DRAFT_PROMPT.format(**{k: lead.get(k, "") for k in ("company", "location", "address", "project_type", "notes")}), cfg)
-    subject, body = "", ""
-    for line in raw.splitlines():
-        if line.startswith("SUBJECT:"):
-            subject = line[len("SUBJECT:"):].strip()
-        elif line.strip().upper() == "BODY:" or line.startswith("BODY:"):
-            rest = line[len("BODY:"):].strip()
-            body = rest  # continue collecting below
+    raw = _apply_viber_link(_gemini_call(EMAIL_DRAFT_PROMPT.format(**{k: lead.get(k, "") for k in ("company", "location", "address", "project_type", "notes")}), cfg), cfg)
+    # Robust parse: model usually emits "SUBJECT: ... BODY: ..." but sometimes deviates.
+    upper = raw.upper()
+    bidx = upper.find("BODY:")
+    if bidx != -1:
+        sidx = upper.find("SUBJECT:")
+        subject = raw[sidx + 8:bidx].strip() if sidx != -1 else ""
+        body = raw[bidx + 5:].strip()
+    else:
+        lines = raw.splitlines()
+        first = lines[0].strip() if lines else ""
+        if first.upper().startswith("SUBJECT"):
+            subject = first.split(":", 1)[1].strip()[:70] if ":" in first else first[:70]
+        else:
+            subject = first[:70]
+        body = "\n".join(lines[1:]).strip() or raw
+    if not subject:
+        subject = f"Supply inquiry — {lead.get('company', '')}".strip()[:70]
     if not body:
-        idx = raw.find("BODY:")
-        body = raw[idx + len("BODY:"):].strip() if idx != -1 else raw.strip()
-    return _apply_viber_link(subject, cfg), _apply_viber_link(body, cfg)
+        body = raw
+    return subject, body
 
 
 # ---------------------------------------------------------------- email sending (SMTP)

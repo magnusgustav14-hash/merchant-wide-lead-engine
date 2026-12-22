@@ -1,7 +1,7 @@
 {
   "_note": "Easiest way to fill this in: open the dashboard and go to Settings — the form saves here for you. This file is only needed if you prefer editing it by hand. Keys live on this computer only; never commit this file to git.",
   "gemini_api_key": "",
-  "gemini_model": "gemini-2.0-flash",
+  "gemini_model": "gemini-3.5-flash-lite",
   "port": 8080,
   "smtp_user": "",
   "smtp_app_password": "",
