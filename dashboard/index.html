@@ -319,6 +319,52 @@
     .topnav { padding: 0 14px; }
     .search-input { width: 140px; }
   }
+
+  /* ---------- Mobile (phones) ---------- */
+  @media (max-width: 700px) {
+    /* Top nav: logo + scrollable tabs + essentials only */
+    .topnav { padding: 0 10px; gap: 4px; }
+    .nav-brand { padding-right: 10px; margin-right: 4px; }
+    .brand-name { display: none; }
+    .depot-chip { display: none; }
+    #clock { display: none; }
+    .mode-badge { font-size: 11px; padding: 3px 8px; gap: 5px; }
+    .nav-tab { padding: 0 11px; font-size: 13px; }
+    .theme-btn { width: 32px; height: 32px; }
+
+    /* KPIs: two per row */
+    .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+    /* Table: hide Region too (Source already hidden); keep Company / Type / Priority / Status / Actions */
+    thead th:nth-child(2), tbody td:nth-child(2) { display: none; }
+    .table-scroll table { min-width: 600px; }
+    .funnel-row { grid-template-columns: 110px 1fr 44px; gap: 8px; }
+
+    /* Bigger touch targets */
+    .row-actions { gap: 8px; }
+    .icon-btn { width: 38px; height: 38px; }
+    .icon-btn svg { width: 17px; height: 17px; }
+    .btn { padding: 12px 16px; }
+    .seg-btn { padding: 10px 14px; }
+    .search-input { height: 40px; }
+
+    /* Drawer: full-screen sheet */
+    .drawer { width: 100vw; right: -100vw; padding: 18px 16px 48px; }
+
+    /* Page head stacks */
+    .page-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .page-title { font-size: 19px; }
+
+    /* Settings bottom row wraps fully */
+    #cfgSaveBtn { max-width: none; }
+  }
+
+  @media (max-width: 440px) {
+    .kpis { grid-template-columns: 1fr; }
+    .panel-head { padding: 12px; }
+    .panel-body { padding: 14px 12px; }
+    .wrap { padding: 12px 10px 40px; }
+  }
 </style>
 </head>
 <body>
