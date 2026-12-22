@@ -1,0 +1,159 @@
+{
+  "name": "01 - Lead Ingest & Score",
+  "nodes": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Hourly Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Fetch PhilGEPS Listings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 300],
+      "parameters": {
+        "url": "https://www.philgeps.gov.ph/GEPSSEARCH/index.html?searchType=award&region=Luzon&page={{ $now.format('yyyy-MM-dd') }}",
+        "options": {}
+      },
+      "notes": "PLACEHOLDER URL - PhilGEPS search markup changes; tune the URL and the parser below against the live site. Fallback source: Google News RSS for 'PhilGEPS award notice'."
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Parse & Normalize Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300],
+      "parameters": {
+        "jsCode": "// Parse PhilGEPS HTML into lead objects. Adjust selectors to the live site.\nconst html = $input.first().json.data || '';\nconst leads = [];\n\n// Example regex-based extraction; replace with cheerio/HTML parsing if needed.\nconst rowRe = /<tr[^>]*>([\\s\\S]*?)<\\/tr>/gi;\nlet m;\nwhile ((m = rowRe.exec(html)) !== null) {\n  const row = m[1];\n  const cells = [...row.matchAll(/<td[^>]*>([\\s\\S]*?)<\\/td>/gi)].map(c => c[1].replace(/<[^>]+>/g, '').trim());\n  if (cells.length < 4) continue;\n  leads.push({\n    company: cells[0],\n    project_type: cells[1],\n    location: cells[2],\n    award_date: cells[3],\n    source_url: '',\n    source: 'PhilGEPS',\n    fetched_at: new Date().toISOString()\n  });\n}\n\nreturn leads.map(l => ({ json: l }));"
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Read Existing Leads (Dedup)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [660, 300],
+      "parameters": {
+        "operation": "readRows",
+        "documentId": "<<GOOGLE_SHEET_ID>>",
+        "sheetName": "Leads",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Dedup & Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 300],
+      "parameters": {
+        "jsCode": "// Merge new leads with existing sheet rows, dedup by company+location hash,\n// then score each lead 0-100.\nconst existing = $input.first().json.rows || [];\nconst incoming = $('Parse & Normalize Leads').all();\n\nconst seen = new Set(existing.map(r => (r.company + '|' + r.location).toLowerCase()));\nconst fresh = incoming.filter(i => !seen.has((i.json.company + '|' + i.json.location).toLowerCase()));\n\n// Region priority: Central Luzon first (Bulacan depot), then NCR, then rest of Luzon.\nconst regionPriority = {\n  'bulacan': 100, 'pampanga': 95, 'nueva ecija': 90, 'tarlac': 88,\n  'bataan': 85, 'zambales': 82, 'quezon city': 75, 'manila': 72,\n  'makati': 74, 'pasig': 73, 'calamba': 70, 'las pinas': 69\n};\n\n// Product-line match: cement/steel/plumbing/electrical.\nconst productMatch = {\n  'road': ['cement', 'aggregates'], 'infrastructure': ['cement', 'aggregates'],\n  'building': ['steel', 'plumbing', 'electrical'], 'condo': ['plumbing', 'electrical'],\n  'renovation': ['plumbing', 'electrical'], 'structural': ['steel']\n};\n\nconst scored = fresh.map(item => {\n  const l = item.json;\n  let score = 40; // base\n  const loc = (l.location || '').toLowerCase();\n  for (const [k, v] of Object.entries(regionPriority)) {\n    if (loc.includes(k)) { score += v * 0.3; break; }\n  }\n  const pt = (l.project_type || '').toLowerCase();\n  for (const [k, prods] of Object.entries(productMatch)) {\n    if (pt.includes(k)) { score += 15; l.matched_products = prods.join(', '); break; }\n  }\n  // Recency bonus: awarded within last 7 days.\n  const d = new Date(l.award_date);\n  if (!isNaN(d) && (Date.now() - d.getTime()) < 7 * 86400000) score += 20;\n  l.score = Math.min(100, Math.round(score));\n  l.status = 'New';\n  return { json: l };\n});\n\nreturn scored.filter(s => s.json.score >= 60);"
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "Score >= 60?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1100, 300],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 60,
+              "operator": { "type": "number", "operation": "gte" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "Enrich via Search API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, 200],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "query", "value": "={{ $json.company }} {{ $json.location }} Philippines construction" },
+            { "name": "max_results", "value": 5 }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Tavily API key (or swap for SerpAPI)"
+        }
+      },
+      "notes": "Enrichment: finds company website/Facebook/recent projects. Swap Tavily for SerpAPI or use Gemini grounding if preferred."
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "name": "Append Qualified Lead to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1540, 200],
+      "parameters": {
+        "operation": "append",
+        "documentId": "<<GOOGLE_SHEET_ID>>",
+        "sheetName": "Leads",
+        "columns": {
+          "mappingMode": "autoMapInputData"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Hourly Trigger": { "main": [[{ "node": "Fetch PhilGEPS Listings", "type": "main", "index": 0 }]] },
+    "Fetch PhilGEPS Listings": { "main": [[{ "node": "Parse & Normalize Leads", "type": "main", "index": 0 }]] },
+    "Parse & Normalize Leads": { "main": [[{ "node": "Read Existing Leads (Dedup)", "type": "main", "index": 0 }]] },
+    "Read Existing Leads (Dedup)": { "main": [[{ "node": "Dedup & Score", "type": "main", "index": 0 }]] },
+    "Dedup & Score": { "main": [[{ "node": "Score >= 60?", "type": "main", "index": 0 }]] },
+    "Score >= 60?": {
+      "main": [
+        [{ "node": "Enrich via Search API", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Enrich via Search API": { "main": [[{ "node": "Append Qualified Lead to Sheet", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

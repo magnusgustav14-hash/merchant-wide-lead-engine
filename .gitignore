@@ -1,0 +1,18 @@
+# Secrets & local state — never commit
+local/config.json
+local/data/
+*.db
+*.db-journal
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+.env
+# Internal working doc — stays local
+PROJECT-STATE.md

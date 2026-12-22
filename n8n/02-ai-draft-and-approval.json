@@ -1,0 +1,144 @@
+{
+  "name": "02 - AI Draft & Approval Queue",
+  "nodes": [
+    {
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "name": "Every 30 Min Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "name": "Read New Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [220, 300],
+      "parameters": {
+        "operation": "readRows",
+        "documentId": "<<GOOGLE_SHEET_ID>>",
+        "sheetName": "Leads",
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "New"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000003",
+      "name": "Gemini: Draft Personalized Message",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [460, 220],
+      "parameters": {
+        "model": "gemini-2.0-flash",
+        "options": {}
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Gemini (AI Studio API key)"
+        }
+      }
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000004",
+      "name": "Message Prompt Template",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [460, 380],
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a sales rep for Merchant Wide, a Philippine hardware supply company (cement, steel, plumbing, electrical) headquartered in Bulacan.\n\nPRODUCTS: cement, steel (rebar), plumbing supplies, electrical supplies.\nVALUE PROPS: fast delivery from Bulacan depot, competitive wholesale pricing, bulk discounts, reliable nationwide logistics via Lalamove partners.\n\nPROSPECT DATA:\n- Company: {{ $json.company }}\n- Location: {{ $json.location }}\n- Project type: {{ $json.project_type }}\n- Matched products: {{ $json.matched_products }}\n- Award date: {{ $json.award_date }}\n- Source: {{ $json.source }}\n- Enrichment notes: {{ $json.enrichment_summary }}\n\nTASK: Write ONE short Viber message (max 400 characters) in natural Taglish. It must:\n1. Reference something specific about their project or company (from the data above).\n2. Pitch only the matched products relevant to their project type.\n3. Mention delivery from our Bulacan depot if they are within Central Luzon.\n4. End with ONE clear call-to-action: invite them to join our Viber community for daily stock promos and quotes, e.g. \"Join our Viber group para sa mga deals at price drops: [LINK]\".\n5. Include a brief opt-out line: \"Reply STOP kung hindi niyo gusto matanggap.\" \n\nTone: respectful, professional but warm - like a trusted supplier, not spam. No exclamation-mark overload. Output ONLY the message text.",
+        "hasOutputParser": false
+      }
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000005",
+      "name": "Append Draft to Approval Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [760, 300],
+      "parameters": {
+        "operation": "append",
+        "documentId": "<<GOOGLE_SHEET_ID>>",
+        "sheetName": "Approval Queue",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "company": "={{ $('Read New Leads').item.json.company }}",
+            "location": "={{ $('Read New Leads').item.json.location }}",
+            "score": "={{ $('Read New Leads').item.json.score }}",
+            "project_type": "={{ $('Read New Leads').item.json.project_type }}",
+            "draft_message": "={{ $json.text }}",
+            "status": "Pending",
+            "created_at": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "b2000000-0000-4000-8000-000000000006",
+      "name": "Mark Lead as Drafted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [980, 300],
+      "parameters": {
+        "operation": "updateRow",
+        "documentId": "<<GOOGLE_SHEET_ID>>",
+        "sheetName": "Leads",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "company": "={{ $('Read New Leads').item.json.company }}",
+            "status": "Drafted"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 30 Min Trigger": { "main": [[{ "node": "Read New Leads", "type": "main", "index": 0 }]] },
+    "Read New Leads": { "main": [[{ "node": "Message Prompt Template", "type": "main", "index": 0 }]] },
+    "Gemini: Draft Personalized Message": { "ai_languageModel": [[{ "node": "Message Prompt Template", "type": "ai_languageModel", "index": 0 }]] },
+    "Message Prompt Template": { "main": [[{ "node": "Append Draft to Approval Queue", "type": "main", "index": 0 }]] },
+    "Append Draft to Approval Queue": { "main": [[{ "node": "Mark Lead as Drafted", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

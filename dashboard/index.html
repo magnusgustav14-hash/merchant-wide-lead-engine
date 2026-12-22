@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merchant Wide — Lead Engine</title>
+<link rel="icon" type="image/png" href="logo.png">
+<script>
+/* Set theme before first paint to avoid light-flash for dark-mode users */
+(function(){try{var t=localStorage.getItem('mw-theme');if(!t)t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+<style>
+  /* ============ LIGHT THEME (Meta-inspired) ============ */
+  :root {
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --surface-2: #f7f8fa;
+    --border: #dcdfe4;
+    --border-strong: #ccd0d5;
+    --row-border: #e9ebef;
+    --text-1: #050505;
+    --text-2: #65676b;
+    --text-3: #8a8d91;
+    --blue: #0866ff;
+    --blue-hover: #0a5cd6;
+    --blue-tint: #e7f0ff;
+    --green: #2d8848;  --green-bg: #e6f4ea;
+    --red: #c9302c;    --red-bg: #fceceb;
+    --amber: #965c00;  --amber-bg: #fdf1dc;
+    --hot-dot: #e41e3f; --warm-dot: #f5a623; --cool-dot: #0866ff;
+    --brand-red: #e7060a;
+    --f1:#dbeafe; --f2:#bfdbfe; --f3:#93c5fd; --f4:#60a5fa; --f5:#3b82f6; --f6:#2563eb; --f7:#e7060a;
+    --src-bar: #93c5fd;
+    --draft-bg: #f0f6ff; --draft-border: #bcd4fb;
+    --shadow-card: 0 1px 2px rgba(0,0,0,.06);
+    --overlay: rgba(0,0,0,.45);
+    --logo-ring: none;
+    --spark-fill: rgba(8,102,255,.10);
+  }
+  /* ============ DARK THEME (Meta dark) ============ */
+  [data-theme="dark"] {
+    --bg: #18191a;
+    --surface: #242526;
+    --surface-2: #1c1d1f;
+    --border: #3e4042;
+    --border-strong: #4a4c4f;
+    --row-border: #2f3133;
+    --text-1: #e4e6eb;
+    --text-2: #b0b3b8;
+    --text-3: #8a8d91;
+    --blue: #4599ff;
+    --blue-hover: #5ba7ff;
+    --blue-tint: rgba(69,153,255,.14);
+    --green: #4cc38a;  --green-bg: rgba(45,136,72,.22);
+    --red: #f27d77;    --red-bg: rgba(201,48,44,.22);
+    --amber: #e5b567;  --amber-bg: rgba(150,92,0,.22);
+    --hot-dot: #f27d77; --warm-dot: #e5b567; --cool-dot: #4599ff;
+    --brand-red: #ff3b3e;
+    --f1:#1e3a5f; --f2:#274b78; --f3:#316094; --f4:#3d7ab5; --f5:#4d94d4; --f6:#63aef0; --f7:#ff3b3e;
+    --src-bar: #316094;
+    --draft-bg: rgba(69,153,255,.10); --draft-border: rgba(69,153,255,.32);
+    --shadow-card: 0 1px 2px rgba(0,0,0,.35);
+    --overlay: rgba(0,0,0,.62);
+    --logo-ring: 0 0 0 1px rgba(255,255,255,.14);
+    --spark-fill: rgba(69,153,255,.14);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    background: var(--bg); color: var(--text-1);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 14px; line-height: 1.5; min-height: 100vh;
+    transition: background .2s ease, color .2s ease;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Top nav (Meta Ads Manager style) ---------- */
+  .topnav {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    height: 56px; display: flex; align-items: stretch; padding: 0 24px; gap: 8px;
+    position: sticky; top: 0; z-index: 30; transition: background .2s ease, border-color .2s ease;
+  }
+  .nav-brand { display: flex; align-items: center; gap: 10px; padding-right: 20px; margin-right: 8px; border-right: 1px solid var(--border); }
+  .logo-img { width: 30px; height: 30px; display: block; box-shadow: var(--logo-ring); border-radius: 50%; }
+  .brand-name { font-size: 14.5px; font-weight: 700; color: var(--text-1); white-space: nowrap; }
+  .nav-tabs { display: flex; align-items: stretch; gap: 2px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    border: none; background: transparent; font-family: inherit; font-size: 14px; font-weight: 500;
+    color: var(--text-2); padding: 0 16px; cursor: pointer; position: relative; white-space: nowrap; transition: color .12s;
+  }
+  .nav-tab:hover { color: var(--text-1); background: var(--surface-2); border-radius: 6px; }
+  .nav-tab.active { color: var(--blue); font-weight: 600; }
+  .nav-tab.active::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; background: var(--blue); border-radius: 2px 2px 0 0; }
+  .nav-right { display: flex; align-items: center; gap: 12px; padding-left: 16px; }
+  .depot-chip {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+    padding: 5px 12px; font-size: 12.5px; color: var(--text-2); display: flex; align-items: center; gap: 7px; white-space: nowrap;
+  }
+  .mode-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .mode-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #8a8d91; flex-shrink: 0; }
+  .mode-badge.live .dot { background: #31a24c; }
+  .depot-dot { width: 8px; height: 8px; border-radius: 50%; background: #31a24c; }
+  .theme-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--surface-2);
+    color: var(--text-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all .15s;
+  }
+  .theme-btn:hover { background: var(--border); color: var(--text-1); }
+  .theme-btn svg { width: 18px; height: 18px; }
+  [data-theme="light"] .icon-moon { display: none; }
+  [data-theme="dark"] .icon-sun { display: none; }
+
+  /* ---------- Layout ---------- */
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 24px 24px 56px; }
+  .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 16px; flex-wrap: wrap; }
+  .page-title { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  .date-chip {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; font-size: 13.5px; font-weight: 500; color: var(--text-1); cursor: default; box-shadow: var(--shadow-card);
+  }
+  .date-chip svg { width: 14px; height: 14px; color: var(--text-2); }
+
+  /* ---------- KPI cards (Meta performance summary style) ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; box-shadow: var(--shadow-card); transition: background .2s ease, border-color .2s ease; }
+  .kpi-label { font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .kpi-value-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .kpi-value { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+  .spark { width: 64px; height: 26px; flex-shrink: 0; }
+  .kpi-delta { font-size: 12px; margin-top: 7px; display: flex; align-items: center; gap: 4px; color: var(--text-3); }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--red); }
+  .kpi-delta svg { width: 11px; height: 11px; }
+
+  /* ---------- Panels ---------- */
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-card); overflow: hidden; transition: background .2s ease, border-color .2s ease; }
+  .panel-head { padding: 14px 16px; border-bottom: 1px solid var(--row-border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .panel-title { font-size: 15px; font-weight: 700; }
+  .panel-note { font-size: 12.5px; color: var(--text-3); }
+  .panel-body { padding: 16px; }
+
+  /* ---------- Funnel ---------- */
+  .funnel-row { display: grid; grid-template-columns: 140px 1fr 52px; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .funnel-label { font-size: 12.5px; color: var(--text-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .funnel-row.src { grid-template-columns: 180px 1fr 52px; }
+  .funnel-track { background: var(--surface-2); border-radius: 4px; height: 20px; overflow: hidden; transition: background .2s ease; }
+  .funnel-fill { height: 100%; border-radius: 4px; transition: width .7s cubic-bezier(.4,0,.2,1); }
+  .funnel-count { font-size: 13px; font-weight: 600; text-align: right; color: var(--text-1); }
+
+  /* ---------- Segmented filter (Meta tab style) ---------- */
+  .segmented { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 3px; gap: 2px; transition: background .2s ease; }
+  .seg-btn {
+    border: none; background: transparent; color: var(--text-2); font-size: 13px; font-weight: 500;
+    padding: 6px 14px; border-radius: 6px; cursor: pointer; transition: all .12s; font-family: inherit;
+  }
+  .seg-btn:hover { color: var(--text-1); }
+  .seg-btn.active { background: var(--surface); color: var(--blue); box-shadow: var(--shadow-card); font-weight: 600; }
+
+  /* ---------- Search ---------- */
+  .search-box { position: relative; }
+  .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--text-3); pointer-events: none; }
+  .search-input {
+    font-family: inherit; font-size: 13px; color: var(--text-1); background: var(--surface-2);
+    border: 1px solid transparent; border-radius: 8px; padding: 7px 10px 7px 30px; width: 200px; outline: none; transition: all .15s;
+  }
+  .search-input::placeholder { color: var(--text-3); }
+  .search-input:focus { background: var(--surface); border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-tint); }
+
+  /* ---------- Table (Meta table style) ---------- */
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left; font-size: 12px; font-weight: 600; color: var(--text-2);
+    padding: 9px 16px; border-bottom: 1px solid var(--row-border); background: var(--surface);
+  }
+  tbody td { padding: 12px 16px; border-bottom: 1px solid var(--row-border); font-size: 13.5px; vertical-align: middle; transition: border-color .2s ease; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { cursor: pointer; transition: background .1s; }
+  tbody tr:hover { background: var(--surface-2); }
+  .cell-company { font-weight: 600; color: var(--text-1); }
+  .cell-muted { color: var(--text-2); }
+
+  .score { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; }
+  .score-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .s-hot .score-dot { background: var(--hot-dot); } .s-hot { color: var(--red); }
+  .s-warm .score-dot { background: var(--warm-dot); } .s-warm { color: var(--amber); }
+  .s-cool .score-dot { background: var(--cool-dot); } .s-cool { color: var(--blue); }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .p-pending { background: var(--amber-bg); color: var(--amber); }
+  .p-approved { background: var(--green-bg); color: var(--green); }
+  .p-rejected { background: var(--red-bg); color: var(--red); }
+  .p-new { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all .12s; color: var(--text-2);
+  }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .icon-btn.approve:hover { background: var(--blue-tint); border-color: var(--blue); color: var(--blue); }
+  .icon-btn.reject:hover { background: var(--surface-2); color: var(--text-1); }
+
+  /* ---------- Drawer ---------- */
+  .overlay { position: fixed; inset: 0; background: var(--overlay); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 40; }
+  .drawer {
+    position: fixed; top: 0; right: -480px; width: 460px; height: 100vh; background: var(--surface);
+    border-left: 1px solid var(--border); box-shadow: -4px 0 16px rgba(0,0,0,.12);
+    transition: right .22s cubic-bezier(.4,0,.2,1), background .2s ease; z-index: 50; overflow-y: auto; padding: 24px;
+  }
+  .drawer.open { right: 0; }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .drawer-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+  .close-btn { border: none; background: var(--surface-2); color: var(--text-2); cursor: pointer; padding: 6px; border-radius: 50%; }
+  .close-btn:hover { background: var(--border); color: var(--text-1); }
+  .drawer-sub { font-size: 13px; color: var(--text-2); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .field-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin: 18px 0 8px; }
+  .info-box { background: var(--surface-2); border: 1px solid var(--row-border); border-radius: 8px; padding: 13px 15px; font-size: 13.5px; line-height: 1.6; color: var(--text-2); transition: background .2s ease; }
+  .draft-box { background: var(--draft-bg); border: 1px solid var(--draft-border); border-radius: 8px; padding: 15px; font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; color: var(--text-1); transition: background .2s ease, border-color .2s ease; }
+  .draft-edit { width: 100%; min-height: 160px; resize: vertical; font-family: inherit; font-size: 13.5px; line-height: 1.65; background: var(--draft-bg); border: 1px solid var(--draft-border); border-radius: 8px; padding: 15px; color: var(--text-1); outline: none; transition: border-color .15s, box-shadow .15s; }
+  .draft-edit:focus { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-tint); }
+  .pill-edited { background: var(--blue-tint); color: var(--blue); margin-left: 6px; }
+
+  /* ---------- Lead logos & map ---------- */
+  .lead-logo, .drawer-logo { border-radius: 50%; object-fit: cover; background: var(--surface-2); border: 1px solid var(--border); flex-shrink: 0; }
+  .lead-logo { width: 24px; height: 24px; }
+  .drawer-logo { width: 44px; height: 44px; }
+  .lead-logo-initials, .drawer-logo-initials { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--blue-tint); color: var(--blue); font-weight: 700; flex-shrink: 0; }
+  .lead-logo-initials { width: 24px; height: 24px; font-size: 9.5px; letter-spacing: .02em; }
+  .drawer-logo-initials { width: 44px; height: 44px; font-size: 15px; }
+  .company-cell { display: flex; align-items: center; gap: 9px; }
+  .map-wrap { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 230px; background: var(--surface-2); transition: background .2s ease, border-color .2s ease; }
+  .map-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .map-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .map-actions .btn { flex: 1; justify-content: center; text-decoration: none; }
+
+  /* ---------- Audit fixes: mobile, a11y, modal, toast ---------- */
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-scroll table { min-width: 780px; }
+  tbody tr:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  @media (max-width: 700px) { thead th:nth-child(3), tbody td:nth-child(3) { display: none; } }
+  .skip-link { position: absolute; left: -9999px; top: 8px; background: var(--surface); color: var(--blue); padding: 8px 14px; border-radius: 6px; z-index: 100; font-size: 13px; }
+  .skip-link:focus { left: 8px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text-1); color: var(--surface); padding: 10px 18px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; }
+  .toast.show { opacity: 1; }
+  .modal-overlay { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 55; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: min(430px, 92vw); box-shadow: 0 8px 32px rgba(0,0,0,.25); }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .modal p { font-size: 13.5px; color: var(--text-2); line-height: 1.6; margin-bottom: 18px; white-space: pre-line; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ---------- Views (nav tabs) ---------- */
+  .app-view { display: none; }
+  .app-view.show { display: block; }
+  .grid.dash { grid-template-columns: 1fr 1fr; }
+
+  /* ---------- Liquid Glass (light mode only) ---------- */
+  [data-theme="light"] .topnav,
+  [data-theme="light"] .panel,
+  [data-theme="light"] .kpi,
+  [data-theme="light"] .modal,
+  [data-theme="light"] .drawer {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(12px) saturate(1.6);
+    -webkit-backdrop-filter: blur(12px) saturate(1.6);
+    border-color: rgba(255, 255, 255, 0.7);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+  [data-theme="light"] .nav-tab.active { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(8px); }
+  [data-theme="light"] .seg-btn.active { background: rgba(255, 255, 255, 0.8); }
+
+  /* ---------- Page background (light mode only) ---------- */
+  #bgLayer { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+  #bgLayer.on { opacity: 1; }
+  #bgLayer .bg-blur { position: absolute; inset: -80px; filter: blur(56px) saturate(1.25); }
+  #bgLayer .bg-wash { position: absolute; inset: 0; background: rgba(240, 242, 245, 0.5); }
+  [data-theme="dark"] #bgLayer { display: none; }
+  .bg-swatch { width: 68px; height: 48px; border-radius: 10px; border: 2px solid var(--border); cursor: pointer; position: relative; transition: border-color .15s, transform .15s; }
+  .bg-swatch:hover { transform: translateY(-1px); }
+  .bg-swatch.sel { border-color: var(--blue); }
+  .bg-swatch.sel::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--blue); font-weight: 700; font-size: 16px; text-shadow: 0 1px 3px rgba(255,255,255,.8); }
+  .bg-preset { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .bg-preset-label { font-size: 11.5px; color: var(--text-3); }
+
+  /* ---------- Onboarding tour ---------- */
+  #tourOverlay { z-index: 58; }
+  .tour-step-dots { display: flex; gap: 6px; justify-content: center; margin: 4px 0 16px; }
+  .tour-step-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); transition: background .2s; }
+  .tour-step-dots span.on { background: var(--blue); }
+  .tour-emoji { font-size: 34px; margin-bottom: 10px; }
+  .tour-skip { background: none; border: none; color: var(--text-3); font-size: 12.5px; cursor: pointer; font-family: inherit; text-decoration: underline; margin-right: auto; }
+  .guide-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-card); padding: 20px 24px; margin-bottom: 16px; transition: background .2s ease, border-color .2s ease; }
+  .guide-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  .guide-card p { font-size: 13.5px; color: var(--text-2); line-height: 1.65; margin-bottom: 8px; }
+  .guide-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .guide-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 8px 12px; border-bottom: 1px solid var(--row-border); background: var(--surface-2); }
+  .guide-table td { padding: 9px 12px; border-bottom: 1px solid var(--row-border); font-size: 13.5px; color: var(--text-2); vertical-align: top; }
+  .guide-table tr:last-child td { border-bottom: none; }
+  .guide-band { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+  .drawer-actions { display: flex; gap: 10px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--row-border); }
+  .btn { font-family: inherit; font-size: 14px; font-weight: 600; border-radius: 8px; padding: 9px 18px; cursor: pointer; transition: all .12s; display: inline-flex; align-items: center; gap: 7px; }
+  .btn svg { width: 15px; height: 15px; }
+  .btn-primary { background: var(--blue); color: #fff; border: 1px solid var(--blue); flex: 1; justify-content: center; }
+  .btn-primary:hover { background: var(--blue-hover); }
+  .btn-secondary { background: var(--surface); color: var(--text-2); border: 1px solid var(--border-strong); }
+  .btn-secondary:hover { background: var(--surface-2); color: var(--text-1); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  footer { margin-top: 28px; text-align: center; font-size: 12px; color: var(--text-3); }
+
+  @media (max-width: 1080px) {
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+    .grid { grid-template-columns: 1fr; }
+    .wrap { padding: 16px 14px 40px; }
+    .topnav { padding: 0 14px; }
+    .search-input { width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="bgLayer" aria-hidden="true"><div class="bg-blur" id="bgBlur"></div><div class="bg-wash"></div></div>
+<a class="skip-link" href="#leadRows">Skip to approval queue</a>
+<nav class="topnav">
+  <div class="nav-brand">
+    <img class="logo-img" src="logo.png" alt="Merchant Wide logo">
+    <span class="brand-name">Merchant Wide</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-view="dashboard">Overview</button>
+    <button class="nav-tab" data-view="leads">Leads</button>
+    <button class="nav-tab" data-view="campaigns">Campaigns</button>
+    <button class="nav-tab" data-view="reports">Reports</button>
+    <button class="nav-tab" data-view="guide">Guide</button>
+    <button class="nav-tab" data-view="settings">Settings</button>
+  </div>
+  <div class="nav-right">
+    <span class="mode-badge" id="modeBadge" aria-live="polite"><span class="dot"></span>Checking…</span>
+    <button class="theme-btn" id="themeToggle" title="Toggle dark / light mode" aria-label="Toggle theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+    </button>
+    <span class="num" style="font-size:12.5px;color:var(--text-2)" id="clock"></span>
+    <div class="depot-chip"><span class="depot-dot"></span>Bulacan Depot</div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <section id="view-dashboard" class="app-view show">
+  <div class="page-head">
+    <div class="page-title">Pipeline overview</div>
+    <div class="date-chip num" id="dateLabel">Today <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg></div>
+  </div>
+
+  <div class="panel" id="briefingCard" style="margin-bottom:16px;">
+    <div class="panel-head"><span class="panel-title" id="briefingTitle">Briefing</span><span class="panel-note" id="briefingGreeting"></span></div>
+    <div class="panel-body">
+      <div id="briefingBody"></div>
+      <div id="briefingTop3"></div>
+      <div style="margin-top:12px;"><button class="btn btn-secondary" id="copyBriefingBtn">Copy briefing to Viber</button></div>
+    </div>
+  </div>
+
+  <div id="ingestStatus" style="margin:-8px 0 16px;font-size:12.5px;"></div>
+
+  <div class="kpis" id="kpiRow"></div>
+
+  <div class="grid dash">
+    <div>
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-head"><span class="panel-title">From find to deal</span><span class="panel-note num" id="funnelDate"></span></div>
+        <div class="panel-body">
+          <div id="funnel"></div>
+          <div class="panel-note" style="margin-top:12px;">Community joins, replies &amp; closes are tracked manually in Viber and email.</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Where they come from</span><span class="panel-note">Last 7 days</span></div>
+        <div class="panel-body"><div id="sources"></div></div>
+      </div>
+    </div>
+
+  </div>
+  </section>
+
+  <section id="view-leads" class="app-view">
+    <div class="page-head"><div class="page-title">Leads waiting for your approval</div><div class="page-sub num" id="leadsDate"></div></div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Leads</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="search-box">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd"/></svg>
+            <input class="search-input" id="searchInput" type="text" placeholder="Search leads…">
+          </div>
+          <div class="segmented" id="filters">
+            <button class="seg-btn active" data-f="all">All</button>
+            <button class="seg-btn" data-f="pending">Pending</button>
+            <button class="seg-btn" data-f="central">Central Luzon</button>
+            <button class="seg-btn" data-f="ncr">NCR</button>
+          </div>
+        </div>
+      </div>
+      <div class="table-scroll">
+      <table>
+        <thead><tr><th>Company</th><th>Region</th><th>Source</th><th>Project type</th><th>Priority</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody id="leadRows"></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-campaigns" class="app-view">
+    <div class="page-head"><div class="page-title">Campaigns</div></div>
+    <div class="panel"><div class="panel-body" style="text-align:center;padding:48px 24px;">
+      <div style="font-size:15px;font-weight:650;margin-bottom:8px;">No campaigns configured yet</div>
+      <p style="color:var(--text-2);max-width:540px;margin:0 auto;">Outreach currently runs as manual Viber DMs and personalized emails from the approval queue. A campaign builder — scheduled Viber broadcasts, follow-up sequences, A/B message tests — is planned for Phase 3.</p>
+    </div></div>
+  </section>
+
+  <section id="view-reports" class="app-view">
+    <div class="page-head"><div class="page-title">Reports</div><div class="page-sub num" id="reportsDate"></div></div>
+    <div id="reportsBody"></div>
+  </section>
+
+  <section id="view-settings" class="app-view">
+    <div class="page-head"><div class="page-title">Settings</div></div>
+    <div id="settingsBody"></div>
+  </section>
+
+  <section id="view-guide" class="app-view">
+    <div class="page-head"><div class="page-title">Metrics guide</div></div>
+
+    <div class="guide-card">
+      <h3>How leads reach you</h3>
+      <p>n8n workflows ingest prospects automatically from public sources, deduplicate them against your existing CRM, score each one, and queue the qualified ones for AI-drafted outreach. You never search for leads — they come to you.</p>
+      <table class="guide-table">
+        <tr><th>Source</th><th>What it is</th></tr>
+        <tr><td><strong>PhilGEPS</strong></td><td>Government tender awards. Contractors who just won a public project need materials immediately — the highest-intent source.</td></tr>
+        <tr><td><strong>PCAB directory</strong></td><td>Accredited contractors by category and region, refreshed weekly.</td></tr>
+        <tr><td><strong>Google Places API</strong></td><td>Hardware stores, construction firms and developers swept city-by-city across Luzon.</td></tr>
+        <tr><td><strong>News / real estate launches</strong></td><td>New condo, subdivision and commercial projects announced in local media.</td></tr>
+      </table>
+    </div>
+
+    <div class="guide-card">
+      <h3>The lead score (0–100)</h3>
+      <p>Every lead is scored automatically on four factors. Only leads scoring <strong>60 or above</strong> enter the outreach queue — everything below that is logged but never contacted.</p>
+      <table class="guide-table">
+        <tr><th>Component</th><th>Points</th><th>What it measures</th></tr>
+        <tr><td>Base score</td><td>+40</td><td>Starting point for any new, unique lead.</td></tr>
+        <tr><td>Geographic proximity</td><td>up to +30</td><td>Closeness to your Bulacan depot. Nearby leads are cheaper and faster to serve; Bulacan scores highest, tapering outward through Central Luzon and NCR.</td></tr>
+        <tr><td>Project type match</td><td>+15</td><td>Does their project need what you sell? Road works → cement/aggregates · condo fit-out → plumbing/electrical · structural → steel.</td></tr>
+        <tr><td>Recency</td><td>+20</td><td>Awarded within the last 7 days. A tender won yesterday is worth far more than one from months ago.</td></tr>
+      </table>
+    </div>
+
+    <div class="guide-card">
+      <h3>Score color bands</h3>
+      <p>The colors are a triage system for your limited attention — scan the table and know instantly where to spend your time.</p>
+      <table class="guide-table">
+        <tr><th>Band</th><th>Range</th><th>Meaning</th></tr>
+        <tr><td><span class="guide-band" style="color:var(--red)"><span class="score-dot" style="background:var(--hot-dot)"></span>Hot</span></td><td>85–100</td><td>Act today. High proximity, matching products, just won a project. These are your deal-closers.</td></tr>
+        <tr><td><span class="guide-band" style="color:var(--amber)"><span class="score-dot" style="background:var(--warm-dot)"></span>Warm</span></td><td>70–84</td><td>Review this week. Good lead missing one factor (farther away, or no clear product match).</td></tr>
+        <tr><td><span class="guide-band" style="color:var(--blue)"><span class="score-dot" style="background:var(--cool-dot)"></span>Cool</span></td><td>60–69</td><td>Backlog. Keep in the CRM for future campaigns; not worth approval time today.</td></tr>
+      </table>
+    </div>
+
+    <div class="guide-card">
+      <h3>What the KPI cards mean</h3>
+      <table class="guide-table">
+        <tr><th>Metric</th><th>Definition</th></tr>
+        <tr><td>New prospects found today</td><td>Unique new prospects pulled from public sources since midnight.</td></tr>
+        <tr><td>Worth contacting</td><td>Leads close enough to your depot and buying what you sell.</td></tr>
+        <tr><td>Waiting for your approval</td><td>Messages drafted by AI that need you to approve, edit, or reject.</td></tr>
+        <tr><td>Ready to send today</td><td>Leads you approved today — queued for manual Viber send from your phone.</td></tr>
+        <tr><td>Emails sent today</td><td>Personalized emails actually sent via Gmail today.</td></tr>
+        <tr><td>Top-priority prospects</td><td>Nearby, right products, recently awarded. Call these first.</td></tr>
+      </table>
+    </div>
+
+    <div class="guide-card">
+      <h3>The approval queue &amp; editing messages</h3>
+      <p>Gemini drafts a personalized Taglish message for every qualified lead, referencing something specific about their project. Nothing sends without your sign-off:</p>
+      <table class="guide-table">
+        <tr><th>Step</th><th>What happens</th></tr>
+        <tr><td>1 · Draft</td><td>AI generates the message from public data about the prospect (their project, location, company size).</td></tr>
+        <tr><td>2 · Review</td><td>You open any lead in the drawer to read the draft and enrichment notes.</td></tr>
+        <tr><td>3 · Edit</td><td>The pencil icon lets you rewrite the message before it goes out. Edits are marked with an “Edited” badge so you can track what you changed.</td></tr>
+        <tr><td>4 · Approve &amp; send</td><td>Approved messages are sent from your Viber (manual phase) with a link to join the community.</td></tr>
+      </table>
+    </div>
+
+    <div class="guide-card">
+      <h3>Pipeline funnel stages</h3>
+      <p>Ingested → Qualified → AI drafted → Sent to Viber → Joined community → Replied / quote request → Closed deal. Each stage narrows the pool; the red “Closed deal” bar is the outcome that matters — everything upstream exists to feed it.</p>
+    </div>
+  </section>
+
+  <footer>Merchant Wide Lead Engine · Prototype with sample data — on your own laptop it reads live from your PC (server.py + SQLite)</footer>
+</div>
+
+<div class="modal-overlay" id="sendModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="smTitle">
+    <h3 id="smTitle">Send email?</h3>
+    <p id="smBody"></p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="smCancel">Cancel</button>
+      <button class="btn btn-primary" id="smSend">Send now</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="tourOverlay" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+  <div class="modal" style="width:min(480px,92vw);">
+    <div class="tour-emoji" id="tourEmoji">👋</div>
+    <h3 id="tourTitle"></h3>
+    <p id="tourText"></p>
+    <div class="tour-step-dots" id="tourDots"></div>
+    <div class="modal-actions" style="align-items:center;">
+      <button class="tour-skip" id="tourSkip">Skip for now</button>
+      <button class="btn btn-primary" id="tourNext" style="flex:none;">Next</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dCompany">
+  <div class="drawer-head">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="dLogo"></span>
+      <div class="drawer-title" id="dCompany"></div>
+    </div>
+    <button class="close-btn" onclick="closeDrawer()" aria-label="Close">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
+    </button>
+  </div>
+  <div class="drawer-sub" id="dSub"></div>
+  <div class="field-label">Enrichment notes (public data)</div>
+  <div class="info-box" id="dNotes"></div>
+  <div class="field-label">Location</div>
+  <div class="map-wrap"><iframe id="dMap" title="Lead location map" loading="lazy"></iframe></div>
+  <div class="map-actions">
+    <button class="btn btn-secondary" id="copyMapsBtn">Copy Maps link</button>
+    <a class="btn btn-secondary" id="openMapsBtn" target="_blank" rel="noopener">Open in Google Maps</a>
+  </div>
+  <div class="field-label">Address &amp; social</div>
+  <div class="info-box" id="dContact"></div>
+  <div class="field-label">Personalized email</div>
+  <div class="field-label" style="margin-top:0;">Send to (corporate email)</div>
+  <div id="dEmailToChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+  <div style="display:flex;gap:8px;margin-bottom:8px;">
+    <input class="search-input" style="flex:1;" id="dEmailToNew" placeholder="Add another email address…">
+    <button class="btn btn-secondary" id="dEmailToAdd">Add</button>
+  </div>
+  <input class="search-input" style="width:100%;margin-bottom:8px;" id="dEmailSubject" placeholder="Subject line…">
+  <textarea class="draft-edit" id="dEmailBody" style="min-height:120px;margin-bottom:8px;" placeholder="Email body…"></textarea>
+  <div class="map-actions">
+    <button class="btn btn-secondary" id="genEmailBtn">Generate with AI</button>
+    <button class="btn btn-primary" id="sendEmailBtn">Send via Gmail</button>
+  </div>
+  <div class="panel-note" id="dEmailSent" style="margin-top:8px;"></div>
+  <button class="btn btn-secondary" id="aiDraftBtn" style="width:100%;margin-bottom:8px;display:none">Draft with AI</button>
+  <div class="field-label">AI-drafted Viber message (editable)</div>
+  <textarea class="draft-edit" id="dDraftEdit" placeholder="No AI draft yet — type a message manually, or wait for the next drafting run."></textarea>
+  <div class="drawer-actions">
+    <button class="btn btn-primary" onclick="saveApprove()">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd"/></svg>
+      Save &amp; approve
+    </button>
+    <button class="btn btn-secondary" onclick="saveEdits()">Save edits</button>
+    <button class="btn btn-secondary" onclick="rejectFromDrawer()">Reject</button>
+  </div>
+</div>
+
+<script>
+/* ---------- Theme toggle ---------- */
+const root = document.documentElement;
+function applyTheme(t){ root.dataset.theme = t; localStorage.setItem('mw-theme', t); }
+document.getElementById('themeToggle').onclick = () => {
+  applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+};
+
+/* ---------- Security helpers (XSS) ---------- */
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeFbUrl(u){
+  return /^https:\/\/(www\.)?facebook\.com\//i.test(u || '') ? u : '';
+}
+
+/* ---------- Live stats engine (computed from DB, zero fiction) ---------- */
+const PHT_OFFSET = 8 * 3600e3;
+function phtDay(utc){
+  if (!utc) return '';
+  const s = String(utc);
+  const iso = s.includes('T') ? s : s.replace(' ', 'T') + (s.endsWith('Z') ? '' : 'Z');
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return new Date(d.getTime() + PHT_OFFSET).toISOString().slice(0, 10);
+}
+function todayPHT(){ return new Date(Date.now() + PHT_OFFSET).toISOString().slice(0, 10); }
+function last7Days(){
+  const now = new Date(Date.now() + PHT_OFFSET), out = [];
+  for (let i = 6; i >= 0; i--) out.push(new Date(now.getTime() - i * 86400e3).toISOString().slice(0, 10));
+  return out;
+}
+function daySeries(pred){
+  const days = last7Days();
+  const counts = Object.fromEntries(days.map(d => [d, 0]));
+  leads.forEach(l => { const d = phtDay(l.created_at); if (d in counts && pred(l)) counts[d] += 1; });
+  return days.map(d => counts[d]);
+}
+function countWhere(pred){ return leads.filter(pred).length; }
+
+function computeKpis(){
+  const today = todayPHT();
+  const createdToday = leads.filter(l => phtDay(l.created_at) === today);
+  const yesterday = new Date(Date.now() + PHT_OFFSET - 86400e3).toISOString().slice(0, 10);
+  const createdYesterday = leads.filter(l => phtDay(l.created_at) === yesterday);
+  const deltaPct = createdYesterday.length ? Math.round(((createdToday.length - createdYesterday.length) / createdYesterday.length) * 100) : null;
+  return [
+    { label: "New prospects found today", tip: "Unique new prospects pulled from public sources since midnight.", value: createdToday.length,
+      delta: deltaPct === null ? 'No prior-day data' : (deltaPct >= 0 ? `+${deltaPct}% vs yesterday` : `${deltaPct}% vs yesterday`),
+      dir: deltaPct === null ? '' : (deltaPct >= 0 ? 'up' : 'down'), spark: daySeries(() => true) },
+    { label: "Worth contacting", tip: "Leads close enough to your depot and buying what you sell.", value: countWhere(l => l.score >= 60), delta: '', dir: '', spark: daySeries(l => l.score >= 60) },
+    { label: "Waiting for your approval", tip: "Messages drafted by AI that need you to approve, edit, or reject.", value: countWhere(l => l.st === 'Pending'), delta: '', dir: '', spark: daySeries(l => l.st === 'Pending') },
+    { label: "Ready to send today", tip: "Leads you approved today — queued for manual Viber send.", value: countWhere(l => l.viber_approved_at && phtDay(l.viber_approved_at) === today), delta: '', dir: '', spark: daySeries(l => l.viber_approved_at) },
+    { label: "Emails sent today", tip: "Personalized emails actually sent via Gmail today.", value: countWhere(l => l.email_sent_at && phtDay(l.email_sent_at) === today), delta: '', dir: '', spark: daySeries(l => l.email_sent_at) },
+    { label: "Top-priority prospects", tip: "Nearby, right products, recently awarded. Call these first.", value: countWhere(l => l.score >= 85), delta: '', dir: '', spark: daySeries(l => l.score >= 85) }
+  ];
+}
+
+function sparkSVG(data){
+  const w = 64, h = 26, pad = 2;
+  const min = Math.min(...data), max = Math.max(...data);
+  const range = (max - min) || 1;
+  const pts = data.map((v,i) => [pad + i*(w-2*pad)/(data.length-1), h-pad - ((v-min)/range)*(h-2*pad)]);
+  const line = pts.map(p => p.join(',')).join(' ');
+  const area = `${pts[0][0]},${h} ` + line + ` ${pts[pts.length-1][0]},${h}`;
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polygon points="${area}" fill="var(--spark-fill)"/>
+    <polyline points="${line}" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function renderKpis(){
+  document.getElementById('kpiRow').innerHTML = computeKpis().map(k => `
+    <div class="kpi">
+      <div class="kpi-label" title="${esc(k.tip || k.label)}">${esc(k.label)}</div>
+      <div class="kpi-value-row">
+        <div class="kpi-value num">${k.value}</div>
+        ${sparkSVG(k.spark)}
+      </div>
+      ${k.delta ? `<div class="kpi-delta ${k.dir}"><svg viewBox="0 0 12 12" fill="currentColor"><path d="${k.dir === 'up' ? 'M6 2l4 5H2z' : 'M6 10L2 5h8z'}"/></svg>${esc(k.delta)}</div>` : ''}
+    </div>`).join('');
+}
+
+/* ---------- Leads & funnel data ---------- */
+const leads = [
+  { c:"Bulacan Foundation Builders Inc.", r:"Bulacan", src:"PhilGEPS", pt:"Road & Infrastructure", score:94, st:"Pending",
+    notes:"Won DPWH road-widening award in Malolos (Dec 18). Active Facebook page posting site photos. 12 years in operation. Team of ~40.",
+    draft:"Hi! Nakita namin na nanalo ang inyong team sa DPWH road project sa Malolos — congrats po!\n\nMerchant Wide po kami, Bulacan-based, with ready stock ng cement at aggregates. Delivered directly sa site within 48 hrs, wholesale pricing.\n\nJoin our Viber group para sa daily deals at price drops: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Pampanga Road Works Corp.", r:"Pampanga", src:"PhilGEPS", pt:"Road & Infrastructure", score:91, st:"Pending",
+    notes:"Awarded provincial road repair contract in San Fernando. Actively hiring heavy equipment operators on Facebook.",
+    draft:"Magandang araw po! Congrats sa inyong awarded road project sa San Fernando. Cement at aggregates available kami from our Bulacan depot — fast delivery straight to site.\n\nFor daily stock promos & quotes, join our Viber community: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Quezon City Metro Condo Developers", r:"NCR (QC)", src:"Places API", pt:"Condo fit-out", score:86, st:"Pending",
+    notes:"Launching new residential tower in QC; fit-out phase starting Q1. Listed on Google Maps with 4.3★ rating.",
+    draft:"Hi po! We noticed your upcoming condo project in Quezon City — exciting! Plumbing and electrical supplies ready stock kami, delivered from Bulacan.\n\nJoin our Viber group for wholesale pricing updates: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Tarlac Steel & Structure Co.", r:"Tarlac", src:"PCAB", pt:"Structural / rebar", score:84, st:"Approved",
+    notes:"PCAB Class A licensee. Recent commercial building projects in Tarlac City.",
+    draft:"Hello po! Saw your recent commercial projects sa Tarlac. We supply rebar and structural steel at wholesale rates from our Bulacan depot.\n\nDaily price drops posted in our Viber group: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Nueva Ecija Agri-Build Contractors", r:"Nueva Ecija", src:"PhilGEPS", pt:"Building construction", score:82, st:"Pending",
+    notes:"Won school building tender in Gapan. Public elementary construction — high-volume cement order likely.",
+    draft:"Hi po! Congrats sa school building project sa Gapan. Malaking volume ng cement ang kailangan diyan — we can quote bulk pricing delivered from Bulacan within 48 hrs.\n\nJoin our Viber group for deals: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Makati Fit-Out Solutions", r:"NCR (Makati)", src:"Places API", pt:"Renovation / fit-out", score:78, st:"Rejected",
+    notes:"Interior fit-out firm. Mostly finishes-focused; low material volume signal.", draft:"" },
+  { c:"Bataan Cement Traders", r:"Bataan", src:"PCAB", pt:"Building construction", score:76, st:"Pending",
+    notes:"Existing hardware trader — potential competitor or partner. Flagged for manual review.",
+    draft:"Hi po! We're a Bulacan-based cement & steel supplier expanding to Bataan. Would love to explore supply partnership or bulk pricing.\n\nJoin our Viber community: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Zambales Coastal Builders", r:"Zambales", src:"Places API", pt:"Building construction", score:74, st:"Pending",
+    notes:"Residential builder in Olongapo. Active since 2019.",
+    draft:"Kumusta po! Nakita ang inyong residential projects sa Olongapo area. Cement, steel at plumbing supplies available from our Bulacan depot.\n\nFor daily promos & quotes: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Pasig Electrical Contractors Inc.", r:"NCR (Pasig)", src:"PCAB", pt:"Electrical works", score:72, st:"Approved",
+    notes:"PCAB electrical category. Commercial fit-out projects in Pasig & Taguig.",
+    draft:"Hi po! We supply electrical materials (wires, breakers, fittings) at wholesale from Bulacan. Saw your commercial projects sa Pasig area.\n\nJoin our Viber group for price updates: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Tarlac Farm & Home Builders", r:"Tarlac", src:"News", pt:"Building construction", score:70, st:"Pending",
+    notes:"Mentioned in local news for new agri-tourism resort construction.",
+    draft:"Hello po! Nabasa namin ang balita tungkol sa inyong bagong resort project. Cement at steel supplies ready kami from Bulacan — competitive bulk pricing.\n\nJoin our Viber community: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Calamba Southbuilders Corp.", r:"Laguna (expansion)", src:"Places API", pt:"Building construction", score:68, st:"New",
+    notes:"South Luzon lead — outside current delivery zone. Queued for future depot expansion.", draft:"" },
+  { c:"Malolos Hardware & Supply", r:"Bulacan", src:"PCAB", pt:"Hardware retail", score:66, st:"Rejected",
+    notes:"Local hardware store in Malolos — likely a peer or competitor, not a buyer.", draft:"" },
+  { c:"Angeles City Commercial Interiors", r:"Pampanga", src:"Places API", pt:"Renovation / fit-out", score:64, st:"Pending",
+    notes:"Commercial interiors firm in Angeles. Plumbing and electrical fit-out work.",
+    draft:"Hi po! We supply plumbing & electrical materials for commercial fit-outs from our Bulacan depot. Saw your projects sa Angeles area.\n\nDaily deals in our Viber group: [LINK]\nReply STOP kung hindi niyo gusto matanggap." },
+  { c:"Cavite Gateway Developers", r:"Cavite (expansion)", src:"News", pt:"Condo fit-out", score:62, st:"New",
+    notes:"Announced new condo launch in Cavite. Outside Luzon delivery zone for now.", draft:"" }
+];
+
+/* Enrichment fields — mirrors the server DB seed so the offline demo shows the same
+   address, Facebook page, Instagram handle, and email as the live system. */
+const ENRICH = {
+  "Bulacan Foundation Builders Inc.": { address: "Brgy. San Rafael, Malolos City, Bulacan", fb_url: "https://facebook.com/bulacanfoundationbuilders", ig_handle: "@bfbuilders_ph", email: "sales@bfbuilders.ph" },
+  "Pampanga Road Works Corp.": { address: "McArthur Highway, San Fernando City, Pampanga", fb_url: "https://facebook.com/pampangaroadworks", ig_handle: "@pampanga_roadworks", email: "info@prwcorp.ph" },
+  "Quezon City Metro Condo Developers": { address: "Ortigas Center, Pasig City, NCR", fb_url: "https://facebook.com/qcmetrocondo", ig_handle: "@qcmetrodev", email: "projects@qcmcd.ph" },
+  "Tarlac Steel & Structure Co.": { address: "Brgy. Lusit, Tarlac City, Tarlac", fb_url: "https://facebook.com/tarlacsteelstructure", ig_handle: "@tarlacsteelco", email: "sales@tssc.ph" },
+  "Nueva Ecija Agri-Build Contractors": { address: "Gapan Public Market Area, Gapan City, Nueva Ecija", fb_url: "https://facebook.com/neagribuild", ig_handle: "@ne_agribuild", email: "info@neagribuild.ph" },
+  "Makati Fit-Out Solutions": { address: "Legazpi Village, Makati City, NCR", fb_url: "https://facebook.com/makatifitsolutions", ig_handle: "@makatifitout", email: "hello@makatifit.ph" },
+  "Bataan Cement Traders": { address: "Balanga City Public Market, Balanga City, Bataan", fb_url: "https://facebook.com/batacementtraders", ig_handle: "@bct_traders", email: "sales@bct.ph" },
+  "Zambales Coastal Builders": { address: "Olongapo City, Zambales", fb_url: "https://facebook.com/zcb_olongapo", ig_handle: "@zcb_olongapo", email: "info@zcbuilders.ph" },
+  "Pasig Electrical Contractors Inc.": { address: "Shaw Boulevard, Pasig City, NCR", fb_url: "https://facebook.com/pasigelectricalcontractors", ig_handle: "@pasig_elec_inc", email: "quotes@pec-inc.ph" },
+  "Tarlac Farm & Home Builders": { address: "Moncada, Tarlac", fb_url: "https://facebook.com/tarlacfarmhome", ig_handle: "@tarlac_farmhome", email: "sales@tfhbuilders.ph" },
+  "Calamba Southbuilders Corp.": { address: "Calamba City, Laguna", fb_url: "https://facebook.com/southbuilderscorp", ig_handle: "@southbuilders_ph", email: "info@sbc-ph.com" },
+  "Malolos Hardware & Supply": { address: "Malolos Public Market, Malolos City, Bulacan", fb_url: "https://facebook.com/maloloshardware", ig_handle: "@malolos_hw", email: "sales@maloloshardware.ph" },
+  "Angeles City Commercial Interiors": { address: "Angeles City, Pampanga", fb_url: "https://facebook.com/angelescommercialinteriors", ig_handle: "@aci_angeles", email: "hello@acinteriors.ph" },
+  "Cavite Gateway Developers": { address: "Imus City, Cavite", fb_url: "https://facebook.com/cavite_gateway", ig_handle: "@cavite_gateway", email: "projects@cavitegateway.ph" },
+};
+leads.forEach(l => Object.assign(l, ENRICH[l.c] || {}));
+
+function computeFunnel(){
+  return [
+    { label: "Prospects found", n: leads.length, color: "var(--f1)" },
+    { label: "Worth contacting", n: countWhere(l => l.score >= 60), color: "var(--f2)" },
+    { label: "Message drafted", n: countWhere(l => l.draft), color: "var(--f3)" },
+    { label: "Ready to send", n: countWhere(l => l.viber_approved_at), color: "var(--f4)" }
+  ];
+}
+
+function computeSources(){
+  const total = leads.length || 1;
+  const map = {};
+  leads.forEach(l => { map[l.src] = (map[l.src] || 0) + 1; });
+  return Object.entries(map).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, pct: Math.round(n / total * 100) }));
+}
+
+const CHECK_SVG = '<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd"/></svg>';
+const X_SVG = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>';
+
+/* ---------- Lead logos & maps links ---------- */
+let currentMapsLink = '';
+
+function initials(name){ return name.split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase(); }
+
+function logoHTML(l, big){
+  const cls = big ? 'drawer-logo' : 'lead-logo';
+  const initCls = big ? 'drawer-logo-initials' : 'lead-logo-initials';
+  const ini = esc(initials(l.c));
+  if (l.logo_url) {
+    return `<img class="${cls}" src="${esc(l.logo_url)}" alt="" onerror="this.outerHTML='<span class=&quot;${initCls}&quot;>${ini}</span>'">`;
+  }
+  return `<span class="${initCls}">${ini}</span>`;
+}
+
+function mapsLinkFor(l){
+  const region = l.r.replace(/\s*\([^)]*\)/g, '');
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(l.address || `${l.c}, ${region}`);
+}
+
+document.getElementById('copyMapsBtn').onclick = async () => {
+  const btn = document.getElementById('copyMapsBtn');
+  try { await navigator.clipboard.writeText(currentMapsLink); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = currentMapsLink; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  btn.textContent = 'Copied ✓';
+  setTimeout(() => { btn.textContent = 'Copy Maps link'; }, 1600);
+};
+
+/* ---------- Contact & email ---------- */
+function contactHTML(l){
+  const links = [];
+  const fb = safeFbUrl(l.fb_url);
+  if (fb) links.push(`<a href="${esc(fb)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Facebook</a>`);
+  if (l.ig_handle) links.push(`<a href="https://instagram.com/${encodeURIComponent(l.ig_handle.replace(/^@/, ''))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Instagram ${esc(l.ig_handle)}</a>`);
+  if (l.email) links.push(`<a href="mailto:${encodeURIComponent(l.email)}" style="color:inherit;text-decoration:none;">${esc(l.email)}</a>`);
+  const addr = l.address ? `<div style="margin-bottom:10px;">${esc(l.address)}</div>` : '';
+  const socials = links.length
+    ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">${links.map(x => `<span class="pill p-new">${x}</span>`).join('')}</div>`
+    : '<span style="color:var(--text-3);">No public contact info found yet — enrichment will fill this in.</span>';
+  return addr + socials;
+}
+
+function scoreClass(s){ return s >= 85 ? 's-hot' : s >= 70 ? 's-warm' : 's-cool'; }
+function priorityWord(s){ return s >= 85 ? 'HIGH' : s >= 70 ? 'MEDIUM' : 'LOW'; }
+function statusLabel(st){ return { Pending: 'Waiting', Approved: 'Ready to send', Rejected: 'Passed over', New: 'Not reviewed' }[st] || st; }
+function statusClass(st){ return st === 'Pending' ? 'p-pending' : st === 'Approved' ? 'p-approved' : st === 'Rejected' ? 'p-rejected' : 'p-new'; }
+
+let filter = 'all', currentLead = null, searchTerm = '', apiAvailable = false;
+
+function mapRow(row){
+  return { id: row.id, c: row.company, r: row.location, src: row.source, pt: row.project_type,
+           score: row.score, st: row.status, notes: row.notes || '', draft: row.draft || '', edited: !!row.edited,
+           address: row.address || '', fb_url: row.fb_url || '', ig_handle: row.ig_handle || '', email: row.email || '',
+           email_subject: row.email_subject || '', email_body: row.email_body || '', email_sent_at: row.email_sent_at || '',
+           created_at: row.created_at || '', viber_approved_at: row.viber_approved_at || '' };
+}
+
+async function loadData(){
+  if (document.getElementById('drawer').classList.contains('open')) return;  // M6: don't re-render under the user mid-review
+  try {
+    const res = await fetch('/api/leads', { cache: 'no-store' });
+    if (!res.ok) throw new Error('bad status');
+    const data = await res.json();
+    leads.length = 0;
+    data.leads.forEach(r => leads.push(mapRow(r)));
+    apiAvailable = true;
+  } catch (e) { apiAvailable = false; }
+  try {
+    const hr = await fetch('/api/health', { cache: 'no-store' });
+    const h = await hr.json();
+    renderIngestStatus(h.ingest);
+  } catch (e) { renderIngestStatus(null); }
+  setModeBadge();
+  renderKpis(); renderFunnel(); renderTable(); renderBriefing();
+}
+
+function renderIngestStatus(st){
+  const el = document.getElementById('ingestStatus');
+  if (!el) return;
+  if (!st) { el.textContent = ''; return; }
+  if (st.error) {
+    el.innerHTML = `<span style="color:var(--red);">⚠ Last lead check failed — will retry automatically. (${esc(st.error)})</span>`;
+    return;
+  }
+  const t = st.last_run ? new Date(st.last_run) : null;
+  const ts = t ? t.toLocaleString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  el.innerHTML = `<span style="color:var(--text-3);">✓ Last lead check: ${esc(ts)} · ${st.inserted ?? 0} new leads found (${st.fetched ?? 0} scanned, ${st.skipped ?? 0} duplicates skipped)</span>`;
+}
+
+function setModeBadge(){
+  const b = document.getElementById('modeBadge');
+  if (apiAvailable){ b.classList.add('live'); b.innerHTML = '<span class="dot"></span>Local server · live data'; }
+  else { b.classList.remove('live'); b.innerHTML = '<span class="dot"></span>Demo — sample data'; }
+  ['aiDraftBtn','genEmailBtn','sendEmailBtn'].forEach(id => {
+    const b = document.getElementById(id);
+    b.style.display = '';
+    b.disabled = !apiAvailable;
+    b.title = apiAvailable ? '' : 'Requires the local server — run start.bat on your laptop';
+  });
+}
+
+function toast(msg, actionLabel, actionFn){
+  const el = document.getElementById('toast');
+  el.innerHTML = `<span>${esc(msg)}</span>` + (actionLabel
+    ? `<button id="toastUndo" style="margin-left:10px;background:transparent;border:1px solid rgba(255,255,255,.45);color:inherit;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px;font-family:inherit;">${esc(actionLabel)}</button>`
+    : '');
+  el.classList.add('show');
+  if (actionFn) document.getElementById('toastUndo').onclick = () => { actionFn(); el.classList.remove('show'); };
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), actionFn ? 6000 : 2600);
+}
+
+function persistLead(i, patch){
+  const l = leads[i];
+  if (!apiAvailable || !l.id) return;
+  fetch(`/api/leads/${l.id}`, { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify(patch) })
+    .catch(() => toast('Save failed — check your connection.'));
+}
+
+function renderFunnel(){
+  const funnel = computeFunnel();
+  const max = Math.max(1, funnel[0].n);
+  document.getElementById('funnel').innerHTML = funnel.map(f => `
+    <div class="funnel-row">
+      <div class="funnel-label">${esc(f.label)}</div>
+      <div class="funnel-track"><div class="funnel-fill" style="width:${Math.max(4, f.n/max*100)}%;background:${f.color}"></div></div>
+      <div class="funnel-count num">${f.n}</div>
+    </div>`).join('');
+  document.getElementById('sources').innerHTML = computeSources().map(s => `
+    <div class="funnel-row src">
+      <div class="funnel-label" title="${esc(s.name)}">${esc(s.name)}</div>
+      <div class="funnel-track"><div class="funnel-fill" style="width:${Math.max(2, s.pct)}%;background:var(--src-bar)"></div></div>
+      <div class="funnel-count num">${s.pct}%</div>
+    </div>`).join('');
+}
+
+function renderTable(){
+  const rows = leads.filter(l => {
+    if (searchTerm && !(l.c + ' ' + l.r + ' ' + l.pt).toLowerCase().includes(searchTerm)) return false;
+    if (filter === 'pending') return l.st === 'Pending';
+    if (filter === 'central') return ['Bulacan','Pampanga','Nueva Ecija','Tarlac','Bataan','Zambales'].includes(l.r);
+    if (filter === 'ncr') return l.r.startsWith('NCR');
+    return true;
+  });
+  document.getElementById('leadRows').innerHTML = rows.length ? rows.map(l => {
+    const i = leads.indexOf(l);
+    return `
+    <tr data-lead-id="${esc(String(l.id ?? ''))}" data-idx="${i}" tabindex="0" role="button" aria-label="Open lead ${esc(l.c)}" onclick="openDrawerById(this.dataset.leadId, ${i})">
+      <td><div class="company-cell">${logoHTML(l)}<span class="cell-company">${esc(l.c)}</span></div></td>
+      <td class="cell-muted">${esc(l.r)}</td>
+      <td class="cell-muted">${esc(l.src)}</td>
+      <td>${esc(l.pt)}</td>
+      <td><span class="score ${scoreClass(l.score)}" title="Priority score ${l.score}"><span class="score-dot"></span>${priorityWord(l.score)}</span></td>
+      <td><span class="pill ${statusClass(l.st)}">${esc(statusLabel(l.st))}</span>${l.edited ? '<span class="pill pill-edited">✎ Edited</span>' : ''}</td>
+      <td onclick="event.stopPropagation()">
+        <div class="row-actions">
+          <button class="icon-btn" title="Edit message" data-lead-id="${esc(String(l.id ?? ''))}" data-idx="${i}" onclick="openDrawerById(this.dataset.leadId, this.dataset.idx)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+          ${l.st === 'Pending' ? `
+            <button class="icon-btn approve" title="Approve & send" data-lead-id="${esc(String(l.id ?? ''))}" data-idx="${i}" onclick="approveLeadById(this.dataset.leadId, this.dataset.idx)">${CHECK_SVG}</button>
+            <button class="icon-btn reject" title="Reject" data-lead-id="${esc(String(l.id ?? ''))}" data-idx="${i}" onclick="rejectLeadById(this.dataset.leadId, this.dataset.idx)">${X_SVG}</button>` : ''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--text-3);padding:28px;">No leads match the current filters.</td></tr>`;
+  const pc = document.getElementById('pendingCount');
+  if (pc) pc.textContent = leads.filter(l => l.st === 'Pending').length;
+}
+
+let lastFocused = null;
+function openDrawer(i){
+  lastFocused = document.activeElement;
+  currentLead = i; const l = leads[i];
+  document.getElementById('dLogo').innerHTML = logoHTML(l, true);
+  document.getElementById('dCompany').textContent = l.c;
+  document.getElementById('dSub').innerHTML = `${esc(l.r)} · ${esc(l.src)} · <span class="score ${scoreClass(l.score)}"><span class="score-dot"></span><span class="num">${l.score}/100</span></span> · ${esc(l.pt)}`;
+  document.getElementById('dNotes').textContent = l.notes;
+  const region = l.r.replace(/\s*\([^)]*\)/g, '');  // strip junk tokens like "(QC)" from map queries
+  const q = encodeURIComponent(l.address || `${l.c}, ${region}`);  // prefer the street address when known
+  currentMapsLink = mapsLinkFor(l);
+  document.getElementById('dMap').src = `https://maps.google.com/maps?q=${q}&output=embed`;
+  document.getElementById('openMapsBtn').href = currentMapsLink;
+  document.getElementById('dContact').innerHTML = contactHTML(l);
+  document.getElementById('dEmailSubject').value = l.email_subject || '';
+  document.getElementById('dEmailBody').value = l.email_body || '';
+  document.getElementById('dEmailSent').textContent = l.email_sent_at ? `Last emailed: ${l.email_sent_at}` : '';
+  emailTo = (l.email || '').split(',').map(s => s.trim()).filter(Boolean);
+  renderEmailTo();
+  document.getElementById('dDraftEdit').value = l.draft || "";
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').querySelector('.close-btn').focus();
+}
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  if (lastFocused) lastFocused.focus();
+  loadData();
+}
+/* ---------- ID-based lookups (H1) & unified approval (H2) ---------- */
+function resolveIdx(leadId, fallbackIdx){
+  if (leadId) { const i = leads.findIndex(x => String(x.id) === String(leadId)); if (i >= 0) return i; }
+  return Number(fallbackIdx);
+}
+function openDrawerById(leadId, fallbackIdx){ openDrawer(resolveIdx(leadId, fallbackIdx)); }
+function commitDrawerEdits(i){
+  if (currentLead === i && document.getElementById('drawer').classList.contains('open')){
+    const txt = document.getElementById('dDraftEdit').value.trim();
+    if (txt) { leads[i].draft = txt; leads[i].edited = true; persistLead(i, { draft: txt, edited: 1 }); }
+  }
+}
+function approveLeadById(leadId, fallbackIdx){
+  const i = resolveIdx(leadId, fallbackIdx); const l = leads[i]; if (!l) return;
+  commitDrawerEdits(i);
+  const prev = l.st;
+  l.st = 'Approved'; persistLead(i, { status: 'Approved' });
+  renderTable();
+  if (document.getElementById('drawer').classList.contains('open')) closeDrawer();
+  toast('Lead marked ready to send.', 'Undo', () => { leads[i].st = prev; persistLead(i, { status: prev }); renderTable(); });
+}
+function rejectLeadById(leadId, fallbackIdx){
+  const i = resolveIdx(leadId, fallbackIdx); const l = leads[i]; if (!l) return;
+  const prev = l.st;
+  l.st = 'Rejected'; persistLead(i, { status: 'Rejected' });
+  renderTable();
+  if (document.getElementById('drawer').classList.contains('open')) closeDrawer();
+  toast('Lead passed over.', 'Undo', () => { leads[i].st = prev; persistLead(i, { status: prev }); renderTable(); });
+}
+
+/* ---------- Message editing ---------- */
+function saveEdits(){
+  const l = leads[currentLead];
+  const txt = document.getElementById('dDraftEdit').value.trim();
+  if (txt) { l.draft = txt; l.edited = true; persistLead(currentLead, { draft: txt, edited: 1 }); toast('Saved ✓'); }
+  else if (!l.draft && l.st === 'New') { l.st = 'Pending'; persistLead(currentLead, { status: 'Pending' }); toast('Moved to queue ✓'); }
+  renderTable(); closeDrawer();
+}
+function saveApprove(){ approveLeadById(String(leads[currentLead].id ?? ''), currentLead); }
+function rejectFromDrawer(){ rejectLeadById(String(leads[currentLead].id ?? ''), currentLead); }
+
+/* ---------- AI drafting via local server ---------- */
+document.getElementById('aiDraftBtn').onclick = async () => {
+  const l = leads[currentLead];
+  if (!l || !l.id) return;
+  const btn = document.getElementById('aiDraftBtn');
+  btn.disabled = true; btn.textContent = 'Drafting…';
+  try {
+    const res = await fetch('/api/draft', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: l.id }) });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || 'draft failed');
+    l.draft = j.draft;
+    document.getElementById('dDraftEdit').value = j.draft;
+    renderTable();
+  } catch (e) { alert('AI drafting failed: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Draft with AI';
+};
+/* ---------- Email generate & send ---------- */
+document.getElementById('genEmailBtn').onclick = async () => {
+  const l = leads[currentLead]; if (!l || !l.id) return;
+  const btn = document.getElementById('genEmailBtn'); btn.disabled = true; btn.textContent = 'Generating…';
+  try {
+    const res = await fetch(`/api/leads/${l.id}/email-draft`, { method: 'POST' });
+    const j = await res.json(); if (!res.ok) throw new Error(j.error || 'failed');
+    document.getElementById('dEmailSubject').value = j.email_subject;
+    document.getElementById('dEmailBody').value = j.email_body;
+  } catch (e) { alert('Email generation failed: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Generate with AI';
+};
+
+/* ---------- Email send with confirmation modal (H3) ---------- */
+let pendingSend = null;
+function openSendModal(){
+  const l = leads[currentLead]; if (!l) return;
+  const subject = document.getElementById('dEmailSubject').value.trim();
+  const body = document.getElementById('dEmailBody').value.trim();
+  if (!subject || !body) { toast('Fill in the subject and body first (or generate with AI).'); return; }
+  pendingSend = { lead: l, subject, body };
+  document.getElementById('smBody').textContent =
+    `Send to ${l.c}${emailTo.length ? ` (${emailTo.join(', ')})` : ' — no email on file'}?\n\nSubject: ${subject}`;
+  document.getElementById('sendModal').classList.add('open');
+  document.getElementById('smSend').focus();
+}
+function closeSendModal(){ document.getElementById('sendModal').classList.remove('open'); pendingSend = null; }
+document.getElementById('sendEmailBtn').onclick = openSendModal;
+document.getElementById('smCancel').onclick = closeSendModal;
+document.getElementById('smSend').onclick = async () => {
+  if (!pendingSend) return;
+  const { lead, subject, body } = pendingSend;
+  if (!lead.id) { closeSendModal(); toast('No server connection — cannot send.'); return; }
+  const btn = document.getElementById('smSend'); btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const res = await fetch(`/api/leads/${lead.id}/email-send`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ subject, body, to: emailTo.join(', ') }) });
+    const j = await res.json(); if (!res.ok) throw new Error(j.error || 'failed');
+    lead.email_sent_at = new Date().toISOString();
+    document.getElementById('dEmailSent').textContent = `Last emailed: ${lead.email_sent_at}`;
+    closeSendModal(); toast('Email sent ✓'); renderKpis();
+  } catch (e) { closeSendModal(); toast('Sending failed: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Send now';
+};
+
+document.getElementById('overlay').onclick = closeDrawer;
+
+/* ---------- Keyboard: Esc closes drawer/modal; focus trap in drawer; Enter/Space opens rows ---------- */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){
+    if (document.getElementById('sendModal').classList.contains('open')) { closeSendModal(); return; }
+    if (document.getElementById('drawer').classList.contains('open')) { closeDrawer(); return; }
+  }
+  if (e.key === 'Tab' && document.getElementById('drawer').classList.contains('open')){
+    const d = document.getElementById('drawer');
+    const f = [...d.querySelectorAll('button, a, input, textarea')].filter(el => !el.disabled && el.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+document.getElementById('leadRows').addEventListener('keydown', e => {
+  const tr = e.target.closest('tr[data-lead-id]');
+  if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDrawerById(tr.dataset.leadId, tr.dataset.idx); }
+});
+document.querySelectorAll('.seg-btn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.seg-btn').forEach(c => c.classList.remove('active'));
+  b.classList.add('active'); filter = b.dataset.f; renderTable();
+});
+document.getElementById('searchInput').oninput = e => { searchTerm = e.target.value.trim().toLowerCase(); renderTable(); };
+
+/* ---------- View switching (nav tabs) ---------- */
+function showView(name){
+  document.querySelectorAll('.app-view').forEach(v => v.classList.toggle('show', v.id === 'view-' + name));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', (t.dataset.view || 'dashboard') === name));
+  if (name === 'reports') renderReports();
+  if (name === 'settings') renderSettings();
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll('.nav-tab').forEach(t => t.onclick = () => showView(t.dataset.view || 'dashboard'));
+
+/* ---------- Reports view ---------- */
+function renderReports(){
+  const series = daySeries(() => true);
+  const mx = Math.max(1, ...series);
+  const byStatus = {};
+  const bands = { '≥ 85 (hot)': 0, '70–84 (warm)': 0, '60–69 (cool)': 0, '< 60 (below gate)': 0 };
+  leads.forEach(l => {
+    byStatus[l.st] = (byStatus[l.st] || 0) + 1;
+    if (l.score >= 85) bands['≥ 85 (hot)']++;
+    else if (l.score >= 70) bands['70–84 (warm)']++;
+    else if (l.score >= 60) bands['60–69 (cool)']++;
+    else bands['< 60 (below gate)']++;
+  });
+  const row = (k, v) => `<div class="funnel-row"><div class="funnel-label">${esc(k)}</div><div class="funnel-track"><div class="funnel-fill" style="width:${Math.max(3, v / Math.max(1, leads.length) * 100)}%;background:var(--src-bar)"></div></div><div class="funnel-count num">${v}</div></div>`;
+  document.getElementById('reportsBody').innerHTML = `
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="panel"><div class="panel-head"><span class="panel-title">Leads by status</span></div><div class="panel-body">${Object.entries(byStatus).map(([k, v]) => row(k, v)).join('')}</div></div>
+      <div class="panel"><div class="panel-head"><span class="panel-title">Leads by score band</span></div><div class="panel-body">${Object.entries(bands).map(([k, v]) => row(k, v)).join('')}</div></div>
+      <div class="panel"><div class="panel-head"><span class="panel-title">Leads by source</span></div><div class="panel-body">${computeSources().map(s => row(s.name, Math.round(s.pct / 100 * leads.length))).join('')}</div></div>
+      <div class="panel"><div class="panel-head"><span class="panel-title">Ingested per day (last 7)</span></div><div class="panel-body" style="display:flex;align-items:flex-end;gap:6px;height:120px;">${series.map(v => `<div style="flex:1;background:var(--src-bar);border-radius:4px;height:${Math.max(4, v / mx * 100)}%;" title="${v}"></div>`).join('')}</div></div>
+    </div>
+    <div style="margin-top:16px;"><button class="btn btn-secondary" id="csvExportBtn">Export leads as CSV</button></div>`;
+  document.getElementById('csvExportBtn').onclick = exportCSV;
+}
+function exportCSV(){
+  const cols = ['id', 'company', 'location', 'source', 'project_type', 'score', 'status', 'created_at'];
+  const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+  const lines = [cols.join(',')].concat(leads.map(l => cols.map(c => q(l[c])).join(',')));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'merchant-wide-leads.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('CSV exported ✓');
+}
+
+/* ---------- Settings view ---------- */
+let cfgCache = null;
+function cfgRow(k, label, hint, type = 'text'){
+  const v = cfgCache ? (cfgCache[k] ?? '') : '';
+  const dis = cfgCache ? '' : ' disabled';
+  const ph = type === 'password' ? 'Paste your key here…' : '';
+  return `<div class="field-label">${esc(label)}</div>
+    <input class="search-input" style="width:100%;" id="cfg-${k}" type="${type}" value="${esc(v)}" placeholder="${esc(ph)}"${dis} autocomplete="off" spellcheck="false">
+    <div style="color:var(--text-3);font-size:12px;margin-top:4px;">${hint}</div>`;
+}
+async function renderSettings(){
+  const el = document.getElementById('settingsBody');
+  let server = null;
+  try { const r = await fetch('/api/health'); server = await r.json(); } catch (e) {}
+  cfgCache = null;
+  if (server) { try { const r2 = await fetch('/api/config'); cfgCache = await r2.json(); } catch (e) {} }
+  const ok = !!server;
+  const rows = [
+    ['Local server', server ? 'Online (localhost:8080)' : 'Not reachable — offline demo mode (start server.py to connect)'],
+    ['Gemini drafting', server ? (server.gemini_configured ? '✓ Key set up' : 'No key yet — paste it below') : '—'],
+    ['Gmail sending', server ? (server.smtp_configured ? '✓ Gmail set up' : 'No Gmail credentials yet — paste them below') : '—'],
+    ['Auto-ingest', cfgCache ? `Every ${cfgCache.ingest_interval_hours}h from PhilGEPS Luzon award listings` : 'Every 24h from PhilGEPS Luzon award listings'],
+    ['Lead database', 'SQLite at local/data/leads.db — back up by copying the folder'],
+    ['Theme', 'Light / dark toggle in top bar; choice saved per device'],
+  ];
+  const geminiState = cfgCache && cfgCache.gemini_api_key && cfgCache.gemini_api_key !== '' ? '✓ Key saved' : 'No key yet';
+  const smtpState = cfgCache && cfgCache.smtp_user ? '✓ Gmail saved' : 'No Gmail credentials yet';
+  el.innerHTML = `
+    <div class="panel"><div class="panel-head"><span class="panel-title">System status</span></div><div class="panel-body">
+      <table class="guide-table">${rows.map(([k, v]) => `<tr><td style="width:200px;font-weight:600;color:var(--text-1)">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
+    </div></div>
+
+    <div class="panel" style="margin-top:16px;"><div class="panel-head"><span class="panel-title">AI writing assistant (Gemini)</span>
+      <span class="pill ${cfgCache && cfgCache.gemini_api_key ? 'p-approved' : 'p-pending'}">${esc(geminiState)}</span></div>
+    <div class="panel-body">
+      ${cfgRow('gemini_api_key', 'Gemini API key', 'Free — get one at aistudio.google.com. Paste it here; it stays on this computer only.', 'password')}
+      ${cfgRow('gemini_model', 'AI model', 'Keep the default unless told otherwise. gemini-2.0-flash is fast and free.')}
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button class="btn btn-secondary" id="testGeminiBtn"${ok ? '' : ' disabled title="Needs the local server running"'}>Test Gemini key</button>
+      </div>
+      <div id="testGeminiResult" style="margin-top:10px;font-size:13px;"></div>
+    </div></div>
+
+    <div class="panel" style="margin-top:16px;"><div class="panel-head"><span class="panel-title">Email sending (Gmail)</span>
+      <span class="pill ${cfgCache && cfgCache.smtp_user ? 'p-approved' : 'p-pending'}">${esc(smtpState)}</span></div>
+    <div class="panel-body">
+      ${cfgRow('smtp_user', 'Your Gmail address', 'The address emails will come from — usually his own business Gmail.')}
+      ${cfgRow('smtp_app_password', 'Gmail app password', 'Not the normal password. Generate a 16-character app password at myaccount.google.com/apppasswords (needs 2-Step Verification turned on).', 'password')}
+      ${cfgRow('from_name', 'Name shown on outgoing emails', 'How the sender name appears to the prospect.')}
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button class="btn btn-secondary" id="testSmtpBtn"${ok ? '' : ' disabled title="Needs the local server running"'}>Test Gmail login</button>
+      </div>
+      <div id="testSmtpResult" style="margin-top:10px;font-size:13px;"></div>
+    </div></div>
+
+    <div class="panel" style="margin-top:16px;"><div class="panel-head"><span class="panel-title">Viber (group invites + chatbot)</span>
+      <span class="pill ${cfgCache && cfgCache.viber_group_link ? 'p-approved' : 'p-pending'}">${cfgCache && cfgCache.viber_group_link ? '✓ Link set' : 'No link yet'}</span></div>
+    <div class="panel-body">
+      ${cfgRow('viber_group_link', 'Viber group invite link', 'Paste your group invite URL here. Every AI-drafted message will use it automatically — no more [LINK] placeholders.', 'text')}
+      <div style="font-size:13.5px;color:var(--text-2);line-height:1.6;margin-top:14px;">Coming soon (Phase 2): the morning briefing and lead alerts will arrive as a Viber chatbot inside the app, and approved leads can be invited to the group automatically. For now, use the <b>"Copy briefing to Viber"</b> button on the Overview tab and paste it into your Viber chat.
+      <div style="margin-top:12px;"><button class="btn btn-secondary" disabled title="Viber Business Messages API integration lands in Phase 2">Set up Viber chatbot</button></div></div>
+    </div></div>
+
+    <div class="panel" style="margin-top:16px;"><div class="panel-head"><span class="panel-title">Page background</span>
+      <span class="pill p-new">Light mode only</span></div>
+    <div class="panel-body">
+      <div style="font-size:13.5px;color:var(--text-2);margin-bottom:14px;">Pick a soft color behind the cards. It gets automatically blurred so everything stays easy to read. Dark mode keeps the plain background.</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">${BG_PRESETS.map(p => `<div class="bg-preset"><button class="bg-swatch${(localStorage.getItem('mw-bg') || 'none') === p.id ? ' sel' : ''}" data-bg="${p.id}" style="background:${p.css || 'var(--surface-2)'}" title="${esc(p.label)}"></button><span class="bg-preset-label">${esc(p.label)}</span></div>`).join('')}</div>
+    </div></div>
+
+    <div style="display:flex;gap:10px;margin-top:18px;align-items:center;">
+      <button class="btn btn-secondary" id="replayTourBtn">Replay the tour</button>
+      <button class="btn btn-primary" id="cfgSaveBtn"${ok ? '' : ' disabled'} style="max-width:220px;">Save settings</button>
+      <div id="cfgSaveResult" style="align-self:center;font-size:13px;"></div>
+    </div>
+    <p style="margin-top:14px;color:var(--text-3);font-size:12.5px;">Keys are saved to local/config.json on this computer only. Keys are never shown again after saving — they're masked for your safety.</p>`;
+
+  document.querySelectorAll('.bg-swatch').forEach(s => s.onclick = () => applyBg(s.dataset.bg));
+  document.getElementById('replayTourBtn').onclick = () => openTour();
+  if (ok) wireSettingsButtons();
+}
+
+function settingsValues(){
+  const v = {};
+  for (const k of ['gemini_api_key', 'gemini_model', 'smtp_user', 'smtp_app_password', 'from_name']) {
+    const el = document.getElementById('cfg-' + k);
+    if (el && !el.disabled && el.value.trim()) v[k] = el.value.trim();
+  }
+  return v;
+}
+function wireSettingsButtons(){
+  document.getElementById('cfgSaveBtn').onclick = async () => {
+    const body = settingsValues();
+    const res = document.getElementById('cfgSaveResult');
+    if (!Object.keys(body).length) { res.innerHTML = '<span style="color:var(--text-3)">Nothing changed.</span>'; return; }
+    res.innerHTML = 'Saving…';
+    try {
+      const r = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (j.ok) { toast('Settings saved ✓'); cfgCache = j.config; renderSettings(); }
+      else res.innerHTML = `<span style="color:var(--red)">${esc(j.error || 'Save failed')}</span>`;
+    } catch (e) { res.innerHTML = `<span style="color:var(--red)">Server not reachable.</span>`; }
+  };
+  const wireTest = (btnId, resultId, service) => {
+    const btn = document.getElementById(btnId), out = document.getElementById(resultId);
+    if (!btn) return;
+    btn.onclick = async () => {
+      out.innerHTML = 'Testing…';
+      const body = Object.assign({ service }, settingsValues());
+      try {
+        const r = await fetch('/api/config/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json();
+        out.innerHTML = j.ok
+          ? `<span style="color:var(--green)">✓ ${esc(j.message)}</span>`
+          : `<span style="color:var(--red)">✗ ${esc(j.message || j.error || 'Test failed')}</span>`;
+      } catch (e) { out.innerHTML = '<span style="color:var(--red)">Server not reachable.</span>'; }
+    };
+  };
+  wireTest('testGeminiBtn', 'testGeminiResult', 'gemini');
+  wireTest('testSmtpBtn', 'testSmtpResult', 'smtp');
+}
+
+/* ---------- Email recipients (multi-address) ---------- */
+let emailTo = [];
+function renderEmailTo(){
+  const wrap = document.getElementById('dEmailToChips');
+  wrap.innerHTML = emailTo.length
+    ? emailTo.map((e, i) => `<span class="pill p-new" style="gap:8px;">${esc(e)}<button class="icon-btn" style="width:18px;height:18px;border:none;background:transparent;" title="Remove ${esc(e)}" onclick="removeEmailTo(${i})">×</button></span>`).join('')
+    : '<span style="color:var(--text-3);font-size:12.5px;">No email addresses yet — add the company\'s corporate email below.</span>';
+}
+function removeEmailTo(i){ emailTo.splice(i, 1); renderEmailTo(); }
+document.getElementById('dEmailToAdd').onclick = () => {
+  const inp = document.getElementById('dEmailToNew');
+  const v = inp.value.trim();
+  if (v && v.includes('@') && !emailTo.includes(v)) { emailTo.push(v); renderEmailTo(); }
+  else if (v && !v.includes('@')) toast("That doesn't look like an email address.");
+  inp.value = '';
+};
+
+/* ---------- Morning briefing ---------- */
+function phHour(){
+  return parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', hour12: false }).format(new Date()), 10);
+}
+function briefingText(){
+  const today = todayPHT();
+  const h = phHour();
+  const night = h >= 18;
+  const greet = night ? 'Wrapping up for the day?' : (h < 12 ? 'Good morning, Sir!' : 'Good afternoon, Sir!');
+  const intro = night ? " Here's a quick check on today — and what's worth a call tomorrow." : '';
+  const newToday = leads.filter(l => phtDay(l.created_at) === today).length;
+  const waiting = countWhere(l => l.st === 'Pending');
+  const sent = countWhere(l => l.email_sent_at && phtDay(l.email_sent_at) === today);
+  const top3 = leads.filter(l => l.st === 'Pending').sort((a, b) => b.score - a.score).slice(0, 3);
+  const lines = top3.map((l, i) => `${i + 1}. ${l.c} (${priorityWord(l.score)}) — ${l.pt.toLowerCase()} in ${l.r}`);
+  const header = night ? 'Top priorities for tomorrow morning:' : 'Top priorities to call:';
+  return `${greet}${intro}\n\n• ${newToday} new prospects found today\n• ${waiting} waiting for your approval\n• ${sent} emails sent today\n\n${header}\n${lines.join('\n')}\n\n— Merchant Wide Lead Engine`;
+}
+function renderBriefing(){
+  const parts = briefingText().split('\n\n');
+  const h = phHour();
+  const night = h >= 18;
+  document.getElementById('briefingTitle').textContent = night ? 'End-of-day briefing' : h < 12 ? 'Morning briefing' : 'Afternoon briefing';
+  document.getElementById('briefingGreeting').textContent = night ? 'Evening' : h < 12 ? 'Morning' : 'Afternoon';
+  document.getElementById('briefingBody').innerHTML =
+    `<div style="font-size:14px;margin-bottom:10px;">${esc(parts[0])}</div>` +
+    parts[1].split('\n').map(l => `<div style="margin-bottom:6px;">${esc(l)}</div>`).join('');
+  document.getElementById('briefingTop3').innerHTML =
+    `<div class="field-label" style="margin-top:14px;">${esc(parts[2])}</div>` +
+    parts[3].split('\n').map(l => `<div style="padding:8px 0;border-bottom:1px solid var(--row-border);font-size:13.5px;">${esc(l)}</div>`).join('');
+}
+document.getElementById('copyBriefingBtn').onclick = async () => {
+  const t = briefingText();
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('Briefing copied — paste into Viber');
+};
+
+/* ---------- Clock & dates (Philippine time) ---------- */
+function tick(){
+  const fmtD = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', weekday: 'short', month: 'short', day: 'numeric' });
+  const fmtT = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
+  const d = fmtD.format(new Date()), t = fmtT.format(new Date());
+  document.getElementById('clock').textContent = `${d} · ${t}`;
+  const chip = document.getElementById('dateLabel');
+  if (chip) chip.innerHTML = `${d} <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>`;
+}
+const dStr = new Date().toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', weekday: 'short', month: 'short', day: 'numeric' });
+document.getElementById('dateLabel').innerHTML = dStr + ' <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>';
+const dateStr = new Date().toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' });
+document.getElementById('funnelDate').textContent = dateStr;
+document.getElementById('leadsDate').textContent = dateStr;
+document.getElementById('reportsDate').textContent = dateStr;
+tick(); setInterval(tick, 30000);
+
+/* ---------- Page background (light mode only) ---------- */
+const BG_PRESETS = [
+  { id: 'none',       label: 'None',       css: '' },
+  { id: 'soft-sky',   label: 'Soft sky',   css: 'linear-gradient(135deg,#bfdbfe,#dbeafe 45%,#eff6ff)' },
+  { id: 'warm-dawn',  label: 'Warm dawn',  css: 'linear-gradient(135deg,#fed7aa,#fef3c7 50%,#fff7ed)' },
+  { id: 'fresh-green',label: 'Fresh green',css: 'linear-gradient(135deg,#bbf7d0,#dcfce7 50%,#f0fdf4)' },
+  { id: 'cool-slate', label: 'Cool slate', css: 'linear-gradient(135deg,#cbd5e1,#e2e8f0 50%,#f8fafc)' },
+  { id: 'soft-rose',  label: 'Soft rose',  css: 'linear-gradient(135deg,#fecdd3,#ffe4e6 50%,#fdf2f8)' },
+];
+function applyBg(id){
+  const p = BG_PRESETS.find(x => x.id === id) || BG_PRESETS[0];
+  try { localStorage.setItem('mw-bg', p.id); } catch (e) {}
+  document.getElementById('bgBlur').style.background = p.css;
+  document.getElementById('bgLayer').classList.toggle('on', !!p.css);
+  document.querySelectorAll('.bg-swatch').forEach(s => s.classList.toggle('sel', s.dataset.bg === p.id));
+}
+applyBg(localStorage.getItem('mw-bg') || 'none');
+
+/* ---------- Onboarding tour ---------- */
+const TOUR_STEPS = [
+  { emoji: '👋', title: 'Welcome to your Lead Engine',
+    text: 'This is your command center. Every day it finds construction companies and hardware stores across Luzon that need cement, steel, plumbing, or electrical supplies — and drops them here for you to review.' },
+  { emoji: '☀️', title: 'Start here: your morning briefing',
+    text: 'Open the app each morning and read the card at the top of the Overview tab. It tells you what came in today, how many leads are waiting for you, and the top 3 companies to call. One tap copies it to Viber.' },
+  { emoji: '📋', title: 'Review and approve leads',
+    text: 'The Leads tab ranks prospects by priority. HIGH means call them today. Tap any row to see the company\u2019s address, social media, and a ready-made message you can tweak before sending.' },
+  { emoji: '✉️', title: 'Send and close deals',
+    text: 'Approve a lead to queue it up for Viber. For formal follow-ups, generate a polished email and send it right from the same screen — Gmail does the actual sending.' },
+  { emoji: '🔑', title: 'One-time setup',
+    text: 'Last step: open Settings and paste in your Gemini and Gmail keys. Use the Test buttons to make sure they work. After that, everything runs on its own. You\u2019re all set!' },
+];
+let tourIdx = 0;
+function renderTourStep(){
+  const s = TOUR_STEPS[tourIdx];
+  document.getElementById('tourEmoji').textContent = s.emoji;
+  document.getElementById('tourTitle').textContent = s.title;
+  document.getElementById('tourText').textContent = s.text;
+  document.getElementById('tourDots').innerHTML = TOUR_STEPS.map((_, i) => `<span class="${i === tourIdx ? 'on' : ''}"></span>`).join('');
+  document.getElementById('tourNext').textContent = tourIdx === TOUR_STEPS.length - 1 ? 'Got it — let\u2019s go' : 'Next';
+}
+function openTour(){ tourIdx = 0; renderTourStep(); document.getElementById('tourOverlay').classList.add('open'); }
+function closeTour(){ document.getElementById('tourOverlay').classList.remove('open'); try { localStorage.setItem('mw-tour-done', '1'); } catch (e) {} }
+document.getElementById('tourNext').onclick = () => { if (tourIdx < TOUR_STEPS.length - 1) { tourIdx++; renderTourStep(); } else closeTour(); };
+document.getElementById('tourSkip').onclick = closeTour;
+if (!localStorage.getItem('mw-tour-done')) openTour();
+
+loadData();
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>
