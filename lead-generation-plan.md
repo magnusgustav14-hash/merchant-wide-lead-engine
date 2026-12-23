@@ -72,6 +72,25 @@ PhilGEPS awards alone cannot hit 100/day — that's a hard ceiling. The volume t
 | 7 | **PhilGEPS RSS fallback** | Lower-fragility than HTML scraping (Cris032293/Philgeps-RSS) | RSS poll |
 | 8 | **SEC registered corporations** | No contacts, but verifies leads found elsewhere | On-demand lookup |
 
+### 2.2 PCAB probe results (verified live, Dec 23, 2026)
+
+**URL:** `pcabgovph.com/verify/` (mirror: `pcab.construction.gov.ph/verify/`). The old `pcab.org.ph` / `pcab.dti.gov.ph` domains are dead.
+
+**Data API:** `https://pcabgovph.com/phpGrid/data.php?dt=json&gn=Licenses` — a phpGrid/jqGrid JSON endpoint.
+
+**Required to get data (learned the hard way):**
+1. Fetch `verify/index.php` first with a cookie jar (sets `PHPSESSID`)
+2. Send `Referer: https://pcabgovph.com/verify/index.php` and `X-Requested-With: XMLHttpRequest`
+3. Full param set: `page`, `rows` (max 500), `sidx=id`, `sord=asc`, `_search=false`, unique `nd` cache-buster
+
+**Fields:** CompanyName, LicenseNum, AMO (owner), Category (AAA–E capacity tier), ValidTo (expiry), Reg-for-Gov-Infra (1/0). **No address/location column** — region must come from name heuristics or later Places enrichment.
+
+**Verified:** 18,219 active licenses. `rows=500` works → **37 pages, ~1 min full download.** Pages paginate correctly (verified ids contiguous across pages).
+
+**Quirk:** server-side text filters (`filters` with `cn`/`bw` on CompanyName) are broken — they return a constant 374-record set regardless of term. Date/numeric filters work. **Solution: bulk-download everything and filter locally** (name keywords: ELECTRICAL / PLUMBING / ROAD / CEMENT / STEEL / SUPPLY / TRADING; region keywords: BULACAN / PAMPANGA / TARLAC / etc.; plus Category tier + ValidTo recency).
+
+**Recommended Phase 2A scraper design:** weekly cron → warm session → 37 sequential page fetches (1 req/sec) → parse `rows[].cell` → dedup by LicenseNum → upsert into SQLite → local filter/score/enrich. One-time base refresh, not a daily scrape.
+
 **The real bottleneck is triage, not discovery.** A salesman can review ~50–100 leads/day. The system's job at 1,000/day intake:
 
 1. Ingest 1,000+/day from all sources
@@ -127,6 +146,8 @@ n8n's **AI Agent node** with his API key:
 ---
 
 ## 5. Viber Strategy (the honest part)
+
+> **Decision (Dec 23, 2026):** ALL Viber *API* integrations — briefing bot, auto group-invites, failure alerts — are deferred to **Phase 3**. Viber remains the funnel: outreach stays manual DM + the "Copy briefing to Viber" button through Phases 1–2. Rationale: Viber Business Messages requires manual account approval with weeks of lead time; removing it from Phase 2 keeps that phase focused on sources + orchestration.
 
 Viber is popular in PH but has constraints:
 

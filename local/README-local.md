@@ -101,6 +101,23 @@ If the server isn't running and he opens `index.html` directly (file://), the da
 
 ## Future: n8n on Docker (Phase 2)
 
+Step-by-step when you're ready (validated plan, not yet executed):
+
+1. **Enable WSL2** (admin PowerShell): `wsl --install` → reboot. (Virtualization is already enabled on this PC.)
+2. **Install Docker Desktop** from docker.com (free for personal/small business). Sign in on first run.
+3. **Run n8n Community Edition:**
+   ```powershell
+   docker run -d --name n8n -p 5678:5678 `
+     -v n8n_data:/home/node/.n8n `
+     --restart unless-stopped `
+     docker.n8n.io/n8nio/n8n
+   ```
+4. Open `http://localhost:5678` → create the admin account → import the two reference workflows from `n8n/`.
+5. Point workflows at the local server: `http://host.docker.internal:8080/api/ingest` (Windows containers can reach the host this way; add the Phase 2 auth token header when implemented).
+6. Keep both `server.py` and `n8n` under `--restart unless-stopped` so a reboot brings everything back.
+
+> **Note:** n8n is the orchestration layer only. `server.py` + SQLite remain the single source of truth; n8n POSTs leads to `/api/ingest` and never touches the dashboard.
+
 If visual pipeline editing becomes valuable, run self-hosted n8n (Docker Desktop, localhost:5678, persistent volume for its database, restart policy `unless-stopped`) as the **pipeline conductor only**:
 
 - n8n hourly workflow: scrape → parse → score → dedup → `POST /api/ingest` on server.py

@@ -877,6 +877,7 @@ function statusLabel(st){ return { Pending: 'Waiting', Approved: 'Ready to send'
 function statusClass(st){ return st === 'Pending' ? 'p-pending' : st === 'Approved' ? 'p-approved' : st === 'Rejected' ? 'p-rejected' : 'p-new'; }
 
 let filter = 'all', currentLead = null, searchTerm = '', apiAvailable = false;
+let tableLimit = 100;  // pagination guard: render at most this many rows until "Show more"
 
 function mapRow(row){
   return { id: row.id, c: row.company, r: row.location, src: row.source, pt: row.project_type,
@@ -968,14 +969,17 @@ function renderFunnel(){
     </div>`).join('');
 }
 
+function showMoreLeads(){ tableLimit += 100; renderTable(); }
+
 function renderTable(){
-  const rows = leads.filter(l => {
+  const all = leads.filter(l => {
     if (searchTerm && !(l.c + ' ' + l.r + ' ' + l.pt).toLowerCase().includes(searchTerm)) return false;
     if (filter === 'pending') return l.st === 'Pending';
     if (filter === 'central') return ['Bulacan','Pampanga','Nueva Ecija','Tarlac','Bataan','Zambales'].includes(l.r);
     if (filter === 'ncr') return l.r.startsWith('NCR');
     return true;
   });
+  const rows = all.slice(0, tableLimit);  // pagination guard for scale
   document.getElementById('leadRows').innerHTML = rows.length ? rows.map(l => {
     const i = leads.indexOf(l);
     return `
@@ -995,7 +999,10 @@ function renderTable(){
         </div>
       </td>
     </tr>`;
-  }).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--text-3);padding:28px;">No leads match the current filters.</td></tr>`;
+  }).join('') + (all.length > tableLimit
+    ? `<tr><td colspan="7" style="text-align:center;padding:14px;"><button class="btn btn-secondary" onclick="showMoreLeads()">Show more (${all.length - tableLimit} remaining of ${all.length})</button></td></tr>`
+    : '')
+    : `<tr><td colspan="7" style="text-align:center;color:var(--text-3);padding:28px;">No leads match the current filters.</td></tr>`;
   const pc = document.getElementById('pendingCount');
   if (pc) pc.textContent = leads.filter(l => l.st === 'Pending').length;
 }
@@ -1154,9 +1161,9 @@ document.getElementById('leadRows').addEventListener('keydown', e => {
 });
 document.querySelectorAll('.seg-btn').forEach(b => b.onclick = () => {
   document.querySelectorAll('.seg-btn').forEach(c => c.classList.remove('active'));
-  b.classList.add('active'); filter = b.dataset.f; renderTable();
+  b.classList.add('active'); filter = b.dataset.f; tableLimit = 100; renderTable();
 });
-document.getElementById('searchInput').oninput = e => { searchTerm = e.target.value.trim().toLowerCase(); renderTable(); };
+document.getElementById('searchInput').oninput = e => { searchTerm = e.target.value.trim().toLowerCase(); tableLimit = 100; renderTable(); };
 
 /* ---------- View switching (nav tabs) ---------- */
 function showView(name){
@@ -1278,8 +1285,9 @@ async function renderSettings(){
       <div style="display:flex;gap:12px;flex-wrap:wrap;">${BG_PRESETS.map(p => `<div class="bg-preset"><button class="bg-swatch${(localStorage.getItem('mw-bg') || 'none') === p.id ? ' sel' : ''}" data-bg="${p.id}" style="background:${p.css || 'var(--surface-2)'}" title="${esc(p.label)}"></button><span class="bg-preset-label">${esc(p.label)}</span></div>`).join('')}</div>
     </div></div>
 
-    <div style="display:flex;gap:10px;margin-top:18px;align-items:center;">
+    <div style="display:flex;gap:10px;margin-top:18px;align-items:center;flex-wrap:wrap;">
       <button class="btn btn-secondary" id="replayTourBtn">Replay the tour</button>
+      <button class="btn btn-secondary" id="backupBtn"${ok ? '' : ' disabled title="Needs the local server — run start.bat on your laptop"'}>Back up now</button>
       <button class="btn btn-primary" id="cfgSaveBtn"${ok ? '' : ' disabled'} style="max-width:220px;">Save settings</button>
       <div id="cfgSaveResult" style="align-self:center;font-size:13px;"></div>
     </div>
@@ -1287,6 +1295,16 @@ async function renderSettings(){
 
   document.querySelectorAll('.bg-swatch').forEach(s => s.onclick = () => applyBg(s.dataset.bg));
   document.getElementById('replayTourBtn').onclick = () => openTour();
+  const bb = document.getElementById('backupBtn');
+  if (bb && ok) bb.onclick = async () => {
+    bb.disabled = true; bb.textContent = 'Backing up…';
+    try {
+      const r = await fetch('/api/backup', { method: 'POST' });
+      const j = await r.json();
+      bb.textContent = 'Back up now'; bb.disabled = false;
+      toast(j.ok ? `Backup saved: ${j.file} in ${j.dir}` : 'Backup failed.');
+    } catch (e) { bb.textContent = 'Back up now'; bb.disabled = false; toast('Backup failed — server not reachable.'); }
+  };
   if (ok) wireSettingsButtons();
 }
 

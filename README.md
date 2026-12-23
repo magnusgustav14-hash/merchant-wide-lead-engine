@@ -4,7 +4,7 @@ A lead-generation system for a Philippine hardware wholesaler (cement, steel, pl
 
 **Runs fully locally on the owner's laptop** — a small Python server, a SQLite CRM, and the dashboard. No cloud, no subscriptions (except the optional free-tier Gemini API key).
 
-> **Status:** Phase 1 (local stack) complete. Phase 2 (scheduled n8n pipeline + Viber chatbot) planned. The repo ships with sample data so you can explore the dashboard without running anything.
+> **Status:** Phase 1 (local stack) complete. Phase 2 (scheduled n8n pipeline + source expansion) planned; **Phase 3 adds Viber integration** (chatbot, auto-invites, alerts). The repo ships with sample data so you can explore the dashboard without running anything.
 
 ---
 
@@ -66,8 +66,8 @@ Owner's laptop
 | Phase | Scope | Status |
 |---|---|---|
 | **1** | Local stack: server, SQLite CRM, dashboard, manual PhilGEPS ingest | ✅ Complete |
-| **2** | Docker + self-hosted n8n as pipeline conductor → `POST /api/ingest`; PCAB + Google Places + PhilGEPS upcoming-bid sources; Viber briefing bot via Business Messages API | Planned — reference workflows in `n8n/` |
-| **3** | Opt-out ("Reply STOP") suppression tracking, Gmail API inbox reading, Google Places exact-coordinate enrichment | Ideas |
+| **2** | Docker + self-hosted n8n as pipeline conductor → `POST /api/ingest`; PhilGEPS scraper rebuild + PCAB + Google Places sources | Planned — reference workflows in `n8n/` |
+| **3** | **All Viber integration** (briefing bot via Business Messages API, auto group-invites, failure alerts), opt-out ("Reply STOP") suppression tracking, Gmail API inbox reading, Google Places exact-coordinate enrichment | Ideas |
 
 ## Known limitations (honest list)
 

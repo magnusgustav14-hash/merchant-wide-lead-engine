@@ -18,6 +18,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from datetime import datetime
 from email.mime.text import MIMEText
 from functools import partial
@@ -30,6 +31,7 @@ DATA_DIR = BASE / "data"
 DB_PATH = DATA_DIR / "leads.db"
 CONFIG_PATH = BASE / "config.json"
 STATUS_PATH = DATA_DIR / "ingest_status.json"
+BACKUP_DIR = DATA_DIR / "backups"
 
 DEFAULT_CONFIG = {
     "gemini_api_key": "",
@@ -301,6 +303,23 @@ def read_ingest_status():
         return None
 
 
+def create_backup():
+    """One-click safety net: zip the CRM database, config, and ingest status
+    into local/data/backups/backup-<timestamp>.zip. Returns the filename."""
+    ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    out = BACKUP_DIR / f"backup-{ts}.zip"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        if DB_PATH.exists():
+            z.write(DB_PATH, "leads.db")
+        if CONFIG_PATH.exists():
+            z.write(CONFIG_PATH, "config.json")
+        st = read_ingest_status()
+        if st:
+            z.writestr("ingest_status.json", json.dumps(st, indent=2))
+    return out.name
+
+
 SOURCE_FAILURE_LIMIT = 3      # consecutive failures before the source auto-pauses
 SOURCE_COOLDOWN_HOURS = 24    # how long a paused source stays paused
 
@@ -497,6 +516,11 @@ class Handler(SimpleHTTPRequestHandler):
         return self._json({"error": "unknown route"}, 404)
 
     def do_POST(self):
+        # One-click backup of the CRM database + config
+        if self.path == "/api/backup":
+            name = create_backup()
+            return self._json({"ok": True, "file": name, "dir": "local/data/backups/"})
+
         # Settings form: save API keys / preferences
         if self.path == "/api/config":
             body = self._body()
