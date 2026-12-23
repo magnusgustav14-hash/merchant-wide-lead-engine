@@ -16,6 +16,7 @@ import sqlite3
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime
 from email.mime.text import MIMEText
@@ -300,42 +301,95 @@ def read_ingest_status():
         return None
 
 
+SOURCE_FAILURE_LIMIT = 3      # consecutive failures before the source auto-pauses
+SOURCE_COOLDOWN_HOURS = 24    # how long a paused source stays paused
+
+
 def fetch_and_ingest(cfg):
-    """Fetch the configured source page, parse, score, ingest. Returns inserted ids."""
+    """Fetch the configured source page, parse, score, ingest. Returns inserted ids.
+    Self-healing: tracks consecutive failures and auto-pauses a broken source for a
+    cooldown period instead of hammering it every cycle."""
     url = cfg.get("ingest_url", "")
     if not url:
         print("[ingest] no ingest_url configured")
         return []
+    st = read_ingest_status() or {}
+    fails = int(st.get("consecutive_failures", 0) or 0)
+    if fails >= SOURCE_FAILURE_LIMIT:
+        try:
+            age_h = (datetime.now() - datetime.fromisoformat(st.get("last_failure_at", ""))).total_seconds() / 3600
+            if age_h < SOURCE_COOLDOWN_HOURS:
+                print(f"[ingest] source paused after {fails} consecutive failures; auto-retry in {SOURCE_COOLDOWN_HOURS - age_h:.0f}h")
+                return []
+        except Exception:
+            pass
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "MerchantWide-LeadEngine/1.0"})
         with urllib.request.urlopen(req, timeout=30) as r:
             html = r.read().decode("utf-8", errors="replace")
         leads = parse_philgeps(html)
         ids, skipped = ingest_leads(leads)
-        write_ingest_status(source="PhilGEPS", fetched=len(leads), inserted=len(ids), skipped=skipped, error=None)
+        write_ingest_status(source="PhilGEPS", fetched=len(leads), inserted=len(ids), skipped=skipped,
+                            error=None, consecutive_failures=0)
         print(f"[ingest] parsed {len(leads)} rows, inserted {len(ids)}, skipped {skipped} (duplicates or empty)")
         return ids
     except Exception as e:
-        write_ingest_status(source="PhilGEPS", error=str(e))
+        write_ingest_status(source="PhilGEPS", error=str(e), consecutive_failures=fails + 1,
+                            last_failure_at=datetime.now().isoformat(timespec="seconds"))
         raise
 
 
-# ---------------------------------------------------------------- gemini
+# ---------------------------------------------------------------- gemini (self-healing)
+GEMINI_RETRYABLE = (500, 502, 503, 504)
+GEMINI_MODEL_FALLBACKS = ("gemini-3.5-flash-lite", "gemini-3-flash-lite", "gemini-2.5-flash")
+
+
 def _gemini_call(prompt, cfg):
+    """Self-healing Gemini call: retries transient errors (5xx/timeout/network) with
+    exponential backoff, and falls through a chain of known-good models if the
+    configured model is deprecated (404 'no longer available')."""
     key = cfg.get("gemini_api_key", "").strip()
     if not key:
         raise RuntimeError('No Gemini API key configured. Add "gemini_api_key" to config.json (free at aistudio.google.com).')
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg['gemini_model']}:generateContent?key={key}"
+    models = [cfg.get("gemini_model") or "gemini-3.5-flash-lite"]
+    for m in GEMINI_MODEL_FALLBACKS:
+        if m not in models:
+            models.append(m)
     body = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
         # Gemini 3.x models think by default; low budget + output cap keeps drafts complete and fast
         "generationConfig": {"temperature": 0.7, "maxOutputTokens": 2048,
                              "thinkingConfig": {"thinkingLevel": "low"}},
     }).encode()
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=90) as resp:
-        data = json.loads(resp.read())
-    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    last_err = None
+    for model in models:
+        for attempt in range(3):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    data = json.loads(resp.read())
+                return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            except urllib.error.HTTPError as e:
+                err = ""
+                try: err = e.read().decode("utf-8", "replace")[:300]
+                except Exception: pass
+                if e.code == 404 and "no longer" in err.lower():
+                    last_err = f"Model '{model}' deprecated: {err[:140]}"
+                    print(f"[gemini] {last_err} — falling through to next model")
+                    break  # deprecated model → try next fallback
+                if e.code in GEMINI_RETRYABLE:
+                    last_err = f"HTTP {e.code} from '{model}': {err[:140]}"
+                    print(f"[gemini] {last_err} — retrying ({attempt + 1}/3)")
+                    time.sleep(2 ** attempt)  # backoff: 1s, 2s, 4s
+                    continue
+                raise RuntimeError(f"Gemini error (HTTP {e.code}) on '{model}': {err[:220]}")
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
+                last_err = f"{type(e).__name__} from '{model}': {str(e)[:140]}"
+                print(f"[gemini] {last_err} — retrying ({attempt + 1}/3)")
+                time.sleep(2 ** attempt)
+                continue
+    raise RuntimeError(f"Gemini self-heal exhausted (tried: {', '.join(models)}). Last error: {last_err}")
 
 
 def _apply_viber_link(text, cfg):

@@ -71,6 +71,24 @@ python server.py --ingest
 
 The parser is regex-based and resilient, but PhilGEPS markup can change — if a scheduled run reports `parsed 0 rows`, check the source page and adjust `parse_philgeps()` in server.py.
 
+## Self-healing & resilience
+
+The system degrades gracefully instead of dying when a component breaks:
+
+| Failure | What happens |
+|---|---|
+| Gemini returns 5xx / timeout / network error | Retries up to 3× with exponential backoff (1s → 2s → 4s) |
+| Gemini model deprecated (404 "no longer available") | Falls through a fallback chain of known-good models automatically |
+| Lead source fails 3× in a row | Auto-pauses for 24h instead of hammering a broken site; dashboard shows "paused" status |
+| Lead source recovers | Failure counter resets on the next successful run |
+| Gemini fully unavailable | Lead stays in the queue without a draft — you can write it manually |
+| Gmail send fails | Lead stays "Ready to send"; error shown; nothing is lost |
+| Duplicate leads | Dedup by company+location hash on every insert |
+| Schema drift (new/missing DB columns) | Auto-migrated on startup |
+| Server crash / reboot | Docker restart policy (`--restart unless-stopped`) brings it back automatically |
+
+The **ingest health indicator** on the Overview tab is the proof-of-life: it shows the last check's result, counts, and — when things break — the exact error and pause state.
+
 ## Offline behavior
 
 If the server isn't running and he opens `index.html` directly (file://), the dashboard detects the missing API and switches to **offline demo mode** with sample data — useful for demos when his laptop isn't set up. The badge in the top bar tells him which mode he's in.

@@ -910,7 +910,10 @@ function renderIngestStatus(st){
   if (!el) return;
   if (!st) { el.textContent = ''; return; }
   if (st.error) {
-    el.innerHTML = `<span style="color:var(--red);">⚠ Last lead check failed — will retry automatically. (${esc(st.error)})</span>`;
+    const paused = (st.consecutive_failures ?? 0) >= 3;
+    el.innerHTML = paused
+      ? `<span style="color:var(--red);">⚠ Lead source paused after ${st.consecutive_failures} failed checks — it auto-retries within 24 hours. Last error: ${esc(st.error)}</span>`
+      : `<span style="color:var(--red);">⚠ Last lead check failed — will retry automatically. (${esc(st.error)})</span>`;
     return;
   }
   const t = st.last_run ? new Date(st.last_run) : null;
