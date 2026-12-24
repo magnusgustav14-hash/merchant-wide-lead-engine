@@ -447,6 +447,14 @@
     </div>
   </div>
 
+  <div class="panel" style="margin-bottom:16px;">
+    <div class="panel-head"><span class="panel-title">Lead pipeline</span><span class="panel-note" id="runStateNote"></span></div>
+    <div class="panel-body">
+      <button class="btn btn-primary" id="runPipelineBtn" style="max-width:340px;">&#9654; Run lead pipeline now</button>
+      <div id="runPipelineResult" style="margin-top:10px;font-size:13px;"></div>
+    </div>
+  </div>
+
   <div id="ingestStatus" style="margin:-8px 0 16px;font-size:12.5px;"></div>
 
   <div class="kpis" id="kpiRow"></div>
@@ -1468,6 +1476,73 @@ if (!localStorage.getItem('mw-tour-done')) openTour();
 
 loadData();
 setInterval(loadData, 30000);
+</script>
+
+<script>
+/* ---------- One-click pipeline trigger (connects to the laptop engine) ---------- */
+(function () {
+  var RUN_KEY = 'mw-pipeline-last-run', SRV_KEY = 'mw-server-url', TOK_KEY = 'mw-api-token';
+  function phtDayOf(d) {
+    var p = new Date(d.getTime() + 8 * 3600 * 1000);
+    return p.getUTCFullYear() + '-' + String(p.getUTCMonth() + 1).padStart(2, '0') + '-' + String(p.getUTCDate()).padStart(2, '0');
+  }
+  function serverUrl() {
+    var u = (localStorage.getItem(SRV_KEY) || '').trim();
+    if (!u) {
+      u = window.prompt('Where is the Merchant Wide lead engine running?\n\nEnter the laptop address, for example:\nhttp://192.168.1.20:8080\n\n(Ask whoever set it up. Leave blank to cancel.)', '');
+      if (u && u.trim()) { u = u.trim(); localStorage.setItem(SRV_KEY, u); }
+      else return '';
+    }
+    return u.replace(/\/+$/, '');
+  }
+  function render() {
+    var btn = document.getElementById('runPipelineBtn'), note = document.getElementById('runStateNote');
+    if (!btn) return;
+    var done = localStorage.getItem(RUN_KEY) === phtDayOf(new Date());
+    btn.disabled = done;
+    btn.textContent = done ? '\u2713 Pipeline already run today' : '\u25b6 Run lead pipeline now';
+    if (note) note.textContent = done ? 'Unlocks at 12:00 AM PHT' : 'One run per day \u2014 unlocks at 12:00 AM PHT';
+  }
+  function callServer(path, method, body) {
+    var headers = { 'Content-Type': 'application/json' };
+    var t = localStorage.getItem(TOK_KEY);
+    if (t) headers['X-MW-Token'] = t;
+    function send() { return fetch(serverUrl() + path, { method: method, headers: headers, body: body || null }); }
+    return send().then(function (r) {
+      if (r.status === 401) {
+        var tok = window.prompt('This laptop is asking for its access token.\nPaste it once \u2014 it will be remembered on this device.');
+        if (!tok || !tok.trim()) throw new Error('Token required.');
+        localStorage.setItem(TOK_KEY, tok.trim());
+        headers['X-MW-Token'] = tok.trim();
+        return send();
+      }
+      return r;
+    }).then(function (r) { return r.json(); });
+  }
+  var btn = document.getElementById('runPipelineBtn');
+  if (btn) btn.onclick = function () {
+    var res = document.getElementById('runPipelineResult');
+    var url = serverUrl();
+    if (!url) { res.textContent = 'No laptop address saved yet \u2014 click the button again and enter it.'; return; }
+    res.innerHTML = 'Starting the pipeline on the laptop\u2026';
+    callServer('/api/run-pipeline', 'POST', null).then(function (j) {
+      if (j && j.ok) {
+        localStorage.setItem(RUN_KEY, phtDayOf(new Date()));
+        res.innerHTML = '\u2705 Pipeline started on the laptop \u2014 it runs in the background. Check back later, or watch the Leads tab on the laptop itself.';
+      } else {
+        res.innerHTML = '<span style="color:#c0392b">' + ((j && j.error) || 'The laptop refused the run.') + '</span>';
+      }
+      render();
+    }).catch(function () {
+      res.innerHTML = '<span style="color:#c0392b">Could not reach the laptop engine at <b>' + url + '</b>.<br>\u2022 Is the laptop powered on, engine running, and on the same Wi-Fi?<br>\u2022 Some browsers block https\u2192http calls \u2014 in that case open the dashboard directly on the laptop: <b>http://localhost:8080</b><br><a href="#" id="mwChangeUrl">Change laptop address</a></span>';
+      var a = document.getElementById('mwChangeUrl');
+      if (a) a.onclick = function (e) { e.preventDefault(); localStorage.removeItem(SRV_KEY); localStorage.removeItem(TOK_KEY); res.textContent = ''; serverUrl(); render(); };
+      render();
+    });
+  };
+  setInterval(render, 60000);
+  render();
+})();
 </script>
 </body>
 </html>
